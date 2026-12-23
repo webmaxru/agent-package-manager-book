@@ -1,0 +1,920 @@
+{
+  "book_edition": "1.3",
+  "reviewed_apm_version": "1.0.0",
+  "result": "PASS",
+  "scope": "Current examples include expected refusals. See the chapter reports for inputs, source-only checks and hosted exclusions. Historical figures are not new CLI runs.",
+  "toc_then_chapters_lf_sha256": "d3433a9c6d2a7f278519bfe2b6a2fe871720d857f9959bd86af44855c341019e",
+  "affected_chapters": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12
+  ],
+  "removed_paths": [],
+  "bound_paths": [
+    {
+      "path": "content/toc.yml",
+      "git_blob_oid": "ea419976fa22ad6b8f3f517a160dddd0f9d24180"
+    },
+    {
+      "path": "content/chapters/the-context-problem.html",
+      "git_blob_oid": "b2d4f764a6840714db50480a529c08f21b82102a"
+    },
+    {
+      "path": "content/chapters/lessons-from-package-managers.html",
+      "git_blob_oid": "bff732a4489353ed2a91ace34d1fe40f621b4ca5"
+    },
+    {
+      "path": "content/chapters/primitives-and-harnesses.html",
+      "git_blob_oid": "11e2ab469a8adc9ae3fedaad2ef3fd6b1b49bd23"
+    },
+    {
+      "path": "content/chapters/the-manifest-apm-yml.html",
+      "git_blob_oid": "a22498c25c6efb1f2dd36c8b0ec2305b427cabc2"
+    },
+    {
+      "path": "content/chapters/install-and-restore.html",
+      "git_blob_oid": "b40448be24d33723c2e1a3b0a2cdebc9db862a83"
+    },
+    {
+      "path": "content/chapters/the-lockfile-and-reproducibility.html",
+      "git_blob_oid": "3b32bd961a10ba2230f8a0c5dd0fe273c3ae5b70"
+    },
+    {
+      "path": "content/chapters/lifecycle.html",
+      "git_blob_oid": "232f63727679033e187363926699cb47d1c627b6"
+    },
+    {
+      "path": "content/chapters/security-by-default.html",
+      "git_blob_oid": "94dd45f2fe389c3c4858b7da8190288ed8459cc2"
+    },
+    {
+      "path": "content/chapters/governance-and-policy.html",
+      "git_blob_oid": "e7e62addc3eed1dada0e736a260ae4edd43e2376"
+    },
+    {
+      "path": "content/chapters/becoming-a-producer.html",
+      "git_blob_oid": "b10bb6381ef9d490fe283100ab9704f3a46e2a21"
+    },
+    {
+      "path": "content/chapters/enterprise-at-fleet-scale.html",
+      "git_blob_oid": "d7e24b8985a32048eb41ff3cfe01828f2e5386bb"
+    },
+    {
+      "path": "content/chapters/the-landscape-and-whats-next.html",
+      "git_blob_oid": "2e66a386b747e7cfb656794d171d7bbe58db9d73"
+    },
+    {
+      "path": "content/research/updates/1.3/integration-review.md",
+      "git_blob_oid": "958c6f7cd0656c4aac1ff316b6fccc2689a95266"
+    },
+    {
+      "path": "content/research/updates/1.3/impact.md",
+      "git_blob_oid": "ee808d5e0618b510c4e5a0f384f714efa7e92ddd"
+    },
+    {
+      "path": "content/research/updates/1.3/ch01-verification.md",
+      "git_blob_oid": "6e325a938277ab99ca4dde6ead9a48b766562c94"
+    },
+    {
+      "path": "content/research/updates/1.3/ch01-review.md",
+      "git_blob_oid": "7dc787bf40eef9fdbd2f23d3660b9a6097728445"
+    },
+    {
+      "path": "content/research/updates/1.3/ch02-verification.md",
+      "git_blob_oid": "b8e014436d2515db60741cdc1230931615d33df7"
+    },
+    {
+      "path": "content/research/updates/1.3/ch02-review.md",
+      "git_blob_oid": "6f46ea01789e6c3881b769cf0c276c1822725f05"
+    },
+    {
+      "path": "content/research/updates/1.3/ch03-verification.md",
+      "git_blob_oid": "7a2d95d168dbae6f22df8dc7a3b140786667c6e0"
+    },
+    {
+      "path": "content/research/updates/1.3/ch03-review.md",
+      "git_blob_oid": "6b13b51675f9fe2a6800718e844493894d2fb39b"
+    },
+    {
+      "path": "content/research/updates/1.3/ch04-verification.md",
+      "git_blob_oid": "57aa0b4f2b5d97ca849e3d46c6046f72e10b694b"
+    },
+    {
+      "path": "content/research/updates/1.3/ch04-review.md",
+      "git_blob_oid": "42080f769e73365614aa2a5525c52d903d8c5408"
+    },
+    {
+      "path": "content/research/updates/1.3/ch05-verification.md",
+      "git_blob_oid": "5c4632a1e0afee21a0eee86909408a4e93e85a35"
+    },
+    {
+      "path": "content/research/updates/1.3/ch05-review.md",
+      "git_blob_oid": "5f84f691d1056e4785ee838e92f0017bf23ff7d8"
+    },
+    {
+      "path": "content/research/updates/1.3/ch06-verification.md",
+      "git_blob_oid": "bb03619e78e385a7c51412f59b9c2335bd110366"
+    },
+    {
+      "path": "content/research/updates/1.3/ch06-review.md",
+      "git_blob_oid": "a3061c3817fe3b8fd437478c477e573dfb69d658"
+    },
+    {
+      "path": "content/research/updates/1.3/ch07-verification.md",
+      "git_blob_oid": "df83563a9a4c43ac71b5d2a67cf1d898bb8ea26f"
+    },
+    {
+      "path": "content/research/updates/1.3/ch07-review.md",
+      "git_blob_oid": "7bd7bd0ef2ae893874635161057abc4aa70392ab"
+    },
+    {
+      "path": "content/research/updates/1.3/ch08-verification.md",
+      "git_blob_oid": "84776fa972551d57ab00cf09a4f30e37fff2d827"
+    },
+    {
+      "path": "content/research/updates/1.3/ch08-review.md",
+      "git_blob_oid": "2cf4440c003cf154ab1651b039c310ec8d8eab26"
+    },
+    {
+      "path": "content/research/updates/1.3/ch09-verification.md",
+      "git_blob_oid": "445513ce67dc6c856fcd41408a61056037e14e54"
+    },
+    {
+      "path": "content/research/updates/1.3/ch09-review.md",
+      "git_blob_oid": "e81cdc7a904c53acb4e5c784721d4be2fd9309bf"
+    },
+    {
+      "path": "content/research/updates/1.3/ch10-verification.md",
+      "git_blob_oid": "6f37db86e80be1f1bc8f5fba0a551d7bcb3a0c3f"
+    },
+    {
+      "path": "content/research/updates/1.3/ch10-review.md",
+      "git_blob_oid": "ddeddfb3d5ad4ece975dd080496676893de82b9a"
+    },
+    {
+      "path": "content/research/updates/1.3/ch11-verification.md",
+      "git_blob_oid": "b1b6d8a9ba1539613f390031f04605781c8caa7a"
+    },
+    {
+      "path": "content/research/updates/1.3/ch11-review.md",
+      "git_blob_oid": "91262c9e854e6d418c4f94247abba520ab0af19a"
+    },
+    {
+      "path": "content/research/updates/1.3/ch12-verification.md",
+      "git_blob_oid": "d7d57b069ed2cf511c1d06f5268fd00a218a6d7c"
+    },
+    {
+      "path": "content/research/updates/1.3/ch12-review.md",
+      "git_blob_oid": "487b139203a40d53f98633136ce1f5bc48c24118"
+    },
+    {
+      "path": "backend/examples/updates/1.3/.gitattributes",
+      "git_blob_oid": "fcadb2cf97913f58a2523f535336e725c6b59d1f"
+    },
+    {
+      "path": "backend/examples/updates/1.3/core/local-instruction/.apm/instructions/meridian-checkout.instructions.md",
+      "git_blob_oid": "d9b944f52eed7930765402dfe2a0e800b1be8386"
+    },
+    {
+      "path": "backend/examples/updates/1.3/core/local-instruction/apm.lock.yaml",
+      "git_blob_oid": "022e08ee55f27e2f6c9579de235d5565c74988a6"
+    },
+    {
+      "path": "backend/examples/updates/1.3/core/local-instruction/apm.yml",
+      "git_blob_oid": "ef539eed79c9b5cce0dab8dc4f16f3021a95e527"
+    },
+    {
+      "path": "backend/examples/updates/1.3/core/pinned-skill/apm.lock.yaml",
+      "git_blob_oid": "ac401f1365cb4c96f0c6105294915aaf30bf5e59"
+    },
+    {
+      "path": "backend/examples/updates/1.3/core/pinned-skill/apm.yml",
+      "git_blob_oid": "6c0447d1a9864b406eb99fe6c41b60175a521c5a"
+    },
+    {
+      "path": "backend/examples/updates/1.3/README.md",
+      "git_blob_oid": "617808b2193a0091be86d471a0a58c788d6a7e7e"
+    }
+  ],
+  "example_results": [
+    {
+      "chapter": 1,
+      "id": "ch1-conceptual-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 1,
+      "id": "ch1-three-projections",
+      "status": "PASS"
+    },
+    {
+      "chapter": 1,
+      "id": "upgrading-from-0-x",
+      "status": "PASS"
+    },
+    {
+      "chapter": 1,
+      "id": "upgrade-rehearsal",
+      "status": "PASS"
+    },
+    {
+      "chapter": 1,
+      "id": "ch1-shipped-restore",
+      "status": "PASS"
+    },
+    {
+      "chapter": 2,
+      "id": "ch2-view-versions",
+      "status": "PASS"
+    },
+    {
+      "chapter": 2,
+      "id": "ch2-current-replay",
+      "status": "PASS"
+    },
+    {
+      "chapter": 2,
+      "id": "ch2-inventory",
+      "status": "PASS"
+    },
+    {
+      "chapter": 2,
+      "id": "ch2-shipped-restore",
+      "status": "PASS"
+    },
+    {
+      "chapter": 3,
+      "id": "ch3-existing-skill-source",
+      "status": "PASS"
+    },
+    {
+      "chapter": 3,
+      "id": "ch3-existing-skill-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 3,
+      "id": "ch3-existing-skill-install",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-git-source",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-local-source-selection",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-mcp-shape",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-dev-dependencies",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-current-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-local-instruction",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-current-install",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-claude-projection",
+      "status": "PASS"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-cursor-projection",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-init-team",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-targetless",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-discover-apply",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-onboard-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-discover-install",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-compile-check",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-personal-target",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-preview-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-preview",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-missing-runtime",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-add-local",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-pinned-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-current-restore",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-current-lock",
+      "status": "PASS"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-meridian-clone",
+      "status": "SKIPPED-needs-network",
+      "reason": "Meridian is fictional; no private checkout or credentials."
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-current-lock",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-lock-only",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-sbom-export",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-repro-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-library-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-workspace-rule",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-library-rule",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-current-restore",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-current-find",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-repro-suite",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-missing-git-manifest",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-missing-git-frozen",
+      "status": "PASS"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-reconcile",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-audit-modes",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-pack-check",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-inventory",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-local-refresh",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-prune",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-state-comparisons",
+      "status": "PASS"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-audit-exits",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-scan-file-controls",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-installed-warning",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-deployed-drift",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-trust-consumer",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-trust-package",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-trust-initial",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-trust-reproduction",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-package-audit-scope",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-mcp-depth-controls",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-local-gate-limit",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-mcp-paths",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-mcp-audit-limit",
+      "status": "PASS"
+    },
+    {
+      "chapter": 8,
+      "id": "ch08-private-meridian",
+      "status": "SKIPPED-needs-network",
+      "reason": "No access to Meridian’s private repositories. Local two-edge graph tested separately."
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-schema-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-schema-status-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-local-parent-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-local-child-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-local-merge-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-source-selection",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-consumer-failclosed-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-pilot-manifest-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-pilot-baseline-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-pilot-warn-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-pilot-block-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-pilot-audits-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-team-targets",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-bypass-controls-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-fetch-controls-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-schema-controls-031",
+      "status": "PASS"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-private-discovery",
+      "status": "SKIPPED-needs-network",
+      "reason": "No organizational policy repository or private credentials. Local sources tested."
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex04-manifest-only-pack",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex05-dev-only",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex06-plugin-init",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex07-agent-plugin-pack",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex08-native-registration",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex09-marketplace-init",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex10-marketplace-gates",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex12-registry-preview",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex13-local-bundle",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex14-zip-consumer",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex15-declared-git",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex11-metadata-gates",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-distribution-contract",
+      "status": "PASS"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-registry-publication",
+      "status": "SKIPPED-needs-network",
+      "reason": "No authorized live registry; local dry-run only."
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex16-meridian-return-history",
+      "status": "SKIPPED-needs-network",
+      "reason": "Private Meridian tagging, publishing and resolution require a real repository and authorization."
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-local-audit",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-local-policy",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-consumer-policy",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-org-policy-current",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-cold-audit-evidence",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-policy-byte-boundary",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-target-scope",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-ghaw-compatibility",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-host-control",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-graph-control",
+      "status": "PASS"
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-ci-current",
+      "status": "SKIPPED-needs-network",
+      "reason": "No authorized hosted runner, protected policy URL, ruleset or SARIF upload. CLI controls tested locally."
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-ghaw-import",
+      "status": "SKIPPED-needs-network",
+      "reason": "No approved compiler, hosted artifact jobs or private agent environment; local CLI round trips tested."
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-proxy-current",
+      "status": "SKIPPED-needs-network",
+      "reason": "No corporate mirror, CA, private host or credentials. Local direct-Git refusal tested separately."
+    },
+    {
+      "chapter": 11,
+      "id": "ch11-org-policy-publication",
+      "status": "SKIPPED-needs-network",
+      "reason": "No authority to publish the locally tested baseline or test discovery in a private organization."
+    },
+    {
+      "chapter": 12,
+      "id": "ch12-compatibility",
+      "status": "PASS",
+      "scope": "Source comparison only."
+    },
+    {
+      "chapter": 12,
+      "id": "ch12-comparison",
+      "status": "PASS",
+      "scope": "Source comparison only."
+    },
+    {
+      "chapter": 12,
+      "id": "ch12-gh-aw",
+      "status": "PASS",
+      "scope": "Source comparison only."
+    },
+    {
+      "chapter": 12,
+      "id": "ch12-gh-aw-hosted",
+      "status": "SKIPPED-needs-network",
+      "reason": "The shared import was inspected, not run in a credentialed workflow with artifact transfer and a live agent."
+    }
+  ],
+  "historical_figures": [
+    {
+      "chapter": 1,
+      "id": "ch1-unmanaged-context"
+    },
+    {
+      "chapter": 2,
+      "id": "ch2-pin-history"
+    },
+    {
+      "chapter": 3,
+      "id": "ch3-meridian-map"
+    },
+    {
+      "chapter": 3,
+      "id": "ch3-historical-manifest-shape"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-registry-source"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-init-historical"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-meridian-manifest-historical"
+    },
+    {
+      "chapter": 4,
+      "id": "ch4-install-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-add-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-added-manifest-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-lock-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-restore-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-meridian-manifest-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-list-historical"
+    },
+    {
+      "chapter": 5,
+      "id": "ch5-run-historical"
+    },
+    {
+      "chapter": 6,
+      "id": "ch6-find-historical"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-registry-manifest"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-registry-triad"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-registry-plan"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-registry-repair"
+    },
+    {
+      "chapter": 7,
+      "id": "ch7-history-lock-diff"
+    },
+    {
+      "chapter": 9,
+      "id": "ch9-direct-pin-negative-031"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex01-source-tree"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex02-manifest-history"
+    },
+    {
+      "chapter": 10,
+      "id": "ch10-ex03-plugin-json-history"
+    }
+  ]
+}

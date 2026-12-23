@@ -2,10 +2,8 @@
   Chapter 2 - Lessons from Package Managers (authored content fragment).
   Injected by site/generate.py into site/chapters/lessons-from-package-managers.html at each
   slot marker below. No page chrome, no h1/h2 (the shell renders those).
-  Book 1.2 frozen target: APM v0.31.0, from v0.23.1. Historical examples retain their own stamps.
-  Current sources: content/research/updates/1.2/{theory,core-reference,operations-reference,
-  producer-reference}.md and RunRoot/impact.md. RunRoot is the session files/book-v1.2 directory.
-  Pinned official source: 8fd10ac5eafee7ca77d41cc34ba139d812fdacd5. Cite official docs, not source-docs.
+  Book 1.3 / APM 1.0.0: content/research/updates/1.3/ch02-verification.md.
+  The full-package illustration retains its original stamp; the replay selects one skill.
   Meridian beat: analogy-only, NO new apm.yml (that arrives in Chapter 4).
 -->
 
@@ -98,7 +96,7 @@
   Keep provenance's two questions separate: &ldquo;Does this content match its record?&rdquo; and
   &ldquo;Do I trust its publisher?&rdquo; A checksum detects changed bytes relative to trusted
   metadata; it neither authenticates a publisher nor proves instructions benign
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/enterprise/security.md" rel="noreferrer">APM's security boundaries</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">APM's security boundaries</a>).
 </p>
 
 <h4>The lesson isn't the downloader</h4>
@@ -119,23 +117,16 @@
 
 <h4>Agent context is where application code was before lockfiles</h4>
 <p>
-  Naming the <em>phase</em> is what makes the fix feel inevitable rather than imposed. Agent context
-  today sits exactly where application dependencies sat before npm, pip, and Cargo: essential to the
-  work, shared across a team, but neither declared nor pinned &mdash; managed by copying files, pasting
-  from wikis, and per-machine setup. APM names this gap directly: agent context is &ldquo;essential to
-  work, shared by teams, but often not declared or pinned,&rdquo; and &ldquo;there's no manifest for
-  it&rdquo; (<a href="https://github.com/microsoft/apm" rel="noreferrer">microsoft/apm README</a>). You
-  have lived through the pre-lockfile era of application code and you know how it ended; that memory
-  does the persuading.
+  Ask two developers to fetch the latest checkout rules a week apart. They followed the
+  same onboarding instructions. They may have received different rules. A link to a repository
+  gives you an address. A recorded commit and a check on the deployed copy give you a way to
+  tell whether you received the same thing.
 </p>
 <p>
-  Two cautions keep this honest. First, this is a <strong>maturity-phase</strong> claim, not an
-  &ldquo;APM is npm&rdquo; claim &mdash; the category is genuinely young (SKILL.md, AGENTS.md, and MCP
-  are still settling, and APM itself is pre-1.0 and ships often). Second, the common objection is
-  &ldquo;agent config is too new and too fluid to manage like a dependency.&rdquo; The historical
-  counter is that application dependencies were <em>also</em> fluid and fast-moving before manifests
-  existed: declaring context is what <em>creates</em> stability, not something you wait for stability to
-  earn.
+  APM reaching 1.0 changes which <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/compatibility-guarantees.md" rel="noreferrer">interfaces you can plan around</a>.
+  It doesn't freeze the packages a team consumes. Pinning the <em>tool</em> in CI and
+  pinning a <em>dependency</em> in the project solve two different problems. In the worked
+  example both happen to carry the number 1.0.0.
 </p>
 
 <!-- SLOT: in-apm -->
@@ -165,7 +156,7 @@
 <p>
   The whiteboard analogy lands because APM deliberately transplants the manifest-plus-lockfile shape
   onto agent-configuration files
-  (<a href="https://microsoft.github.io/apm/concepts/what-is-apm/" rel="noreferrer">What is APM?</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/concepts/how-apm-works.md" rel="noreferrer">How APM works</a>).
   Four names carry the four fundamentals you most need to recognize now &mdash; syntax and flags arrive
   in later chapters:
 </p>
@@ -182,15 +173,17 @@
   <li>
     For a Git source, <code>owner/repo#&lt;ref&gt;</code> selects a <strong>version ref</strong>:
     a tag, branch, or commit SHA. Think <code>pkg@1.2.3</code>, but remember that tags and branches
-    can move. A full commit fixes the revision; the lock records the resolved commit &mdash;
-    <span class="property property--reproducibility">Reproducibility</span> again.
+    can move. A full commit fixes the revision; the lock records the resolved commit.
+    Since <a href="https://github.com/microsoft/apm/blob/v1.0.0/CHANGELOG.md#0390---2026-11-25" rel="noreferrer">0.39</a>,
+    use a reachable commit or an exact origin ref. If a branch and a tag share a name,
+    spell out <code>refs/heads/</code> or <code>refs/tags/</code> rather than leaving it ambiguous.
   </li>
   <li>
     <strong>Git is the default source, not a registry service.</strong> Local paths and
     <a href="#ch2-registry-boundary">experimental REST registries</a> are other source choices.
     A configured default registry can route shorthand away from Git; an explicit
     <code>git:</code> declaration keeps it on Git
-    (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/guides/registries.md" rel="noreferrer">source routing</a>).
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/registries.md" rel="noreferrer">source routing</a>).
     Knowing the source is half of <span class="property property--security">Provenance / security</span>.
   </li>
 </ul>
@@ -203,9 +196,9 @@
 <p id="ch2-source-identities">
   Identity depends on the source: Git records a repository, commit, and any selected subpath; a local
   dependency records a path whose source must remain available; a registry package records an exact version and
-  archive URL/checksum, not a Git SHA. New 0.31.0 locks omit <code>generated_at</code>, though legacy
+  archive URL/checksum, not a Git SHA. New locks omit <code>generated_at</code>, though legacy
   locks can retain it. Compare recorded state, not a clock
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile reference</a>;
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile reference</a>;
   <a href="the-lockfile-and-reproducibility.html">Chapter 6</a>).
 </p>
 <p>
@@ -213,7 +206,7 @@
 </p>
 
 <table>
-  <caption>A conceptual lookup for APM 0.31.0; example evidence is labeled separately below.</caption>
+  <caption>Familiar tasks and their APM 1.0 equivalents.</caption>
   <thead>
     <tr>
       <th scope="col">You know&hellip;</th>
@@ -279,10 +272,10 @@
   Registry reporting makes the distinction explicit: <strong>Current</strong> is locked,
   <strong>Wanted</strong> is the highest version allowed by the manifest constraint, and
   <strong>Latest</strong> is the highest published parseable semantic version, which can include a
-  prerelease outside that constraint. In the controlled registry run, an exact 1.0.0 pin showed Current/Wanted
+  prerelease outside that constraint. In the book's earlier 0.31.0 registry exercise, an exact 1.0.0 pin showed Current/Wanted
   1.0.0 but Latest 2.0.0-beta.1; its update preview proposed no change. A newer release being
   <em>reported</em> does not authorize crossing the pin. Git-only reports do not add Wanted
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/outdated.md" rel="noreferrer">reporting semantics</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/outdated.md" rel="noreferrer">reporting semantics</a>).
 </p>
 
 <!-- SLOT: when-to-use-pitfalls -->
@@ -304,13 +297,16 @@
     <strong>three-file model</strong> is <code>apm.yml</code>, <code>apm.lock.yaml</code>, and
     <code>apm-policy.yml</code>. If instead you see <code>apm-lock.json</code>, <code>aipm.toml</code>,
     or another repository owner, check which tool you have; registry support alone is not a tell.
-    The <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/getting-started/installation.md" rel="noreferrer">0.31.0 installation guide</a>
-    also covers native releases and package-manager channels &mdash; pip is not the only route.
+    The <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/getting-started/installation.md" rel="noreferrer">installation guide</a>
+    covers standalone binaries as well. The <a href="https://github.com/microsoft/apm/blob/v1.0.0/pyproject.toml" rel="noreferrer">Python distribution</a>
+    requires Python 3.11 or newer; the standalone executable does not require a separate Python install.
+    Check <code>apm --version</code> in the shell that will run the build. This edition used
+    <code>Agent Package Manager (APM) CLI version 1.0.0</code>.
   </p>
 </aside>
 
 <table>
-  <caption>Telling the &ldquo;apm&rdquo; names apart. Other-project fingerprints retain the July 2026 research snapshot.</caption>
+  <caption>Telling the &ldquo;apm&rdquo; names apart by the files each project documents.</caption>
   <thead>
     <tr>
       <th scope="col">Name</th>
@@ -331,15 +327,15 @@
     <tr>
       <td><code>orthogonalhq/apm</code> <em>(same CLI name)</em></td>
       <td>Orthogonal (independent)</td>
-      <td><a href="https://github.com/orthogonalhq/apm" rel="noreferrer">github.com/orthogonalhq/apm</a>; registry <code>apm.orthg.nl</code></td>
-      <td><code>apm-lock.json</code> (no manifest)</td>
+      <td><a href="https://github.com/orthogonalhq/apm/blob/7b69715994bdd68cad94e89ed699ed0bb7e932b2/README.md" rel="noreferrer">github.com/orthogonalhq/apm</a>; registry <code>apm.orthg.nl</code></td>
+      <td><code>apm-lock.json</code></td>
       <td>An unrelated skills installer that <em>does</em> ship a public central registry</td>
     </tr>
     <tr>
       <td><code>TheLarkInn/aipm</code></td>
       <td>Sean Larkin (independent)</td>
-      <td><a href="https://github.com/TheLarkInn/aipm" rel="noreferrer">github.com/TheLarkInn/aipm</a></td>
-      <td><code>aipm.toml</code></td>
+      <td><a href="https://github.com/TheLarkInn/aipm/blob/a6ea2549ef9adbdc45608432a3fb6fa193d4e459/README.md" rel="noreferrer">github.com/TheLarkInn/aipm</a></td>
+      <td><code>aipm.toml</code> and <code>aipm.lock</code></td>
       <td>A different &ldquo;AI plugin manager&rdquo; (Rust), for skills, agents, MCP, and hooks</td>
     </tr>
     <tr>
@@ -360,11 +356,9 @@
 </table>
 
 <p>
-  The quickest proof they are separate projects, not forks of one, is the manifest split:
-  <code>apm-lock.json</code> vs. <code>aipm.toml</code> vs. <code>apm.lock.yaml</code>. Community
-  explainers publish dedicated disambiguation sections precisely because the confusion is real
-  (<a href="https://www.issoh.co.jp/tech/details/12779/" rel="noreferrer">a multi-way &ldquo;APM&rdquo;
-  disambiguation</a>).
+  If a tutorial asks you to commit <code>apm-lock.json</code>, stop before trying to
+  convert it to YAML. Check the repository owner first. These are separate tools, not two
+  generations of the same lockfile.
 </p>
 
 <h3>Where the analogy breaks</h3>
@@ -383,16 +377,16 @@
 <aside class="callout callout-warn" id="ch2-registry-boundary">
   <h3>Registry support is not a public discovery hub</h3>
   <p>
-    APM 0.31.0 ships an <strong>EXPERIMENTAL REST registry client</strong> for consumption and
+    APM 1.0.0 ships an <strong>experimental REST registry client</strong> for consumption and
     publication, plus an
-    <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/registry-http-api.md" rel="noreferrer">implementable HTTP API</a>
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/registry-http-api.md" rel="noreferrer">implementable HTTP API</a>
     for version listing, archive download, and publication. That is real implementation, but not
     evidence of a <strong>Microsoft-operated public searchable APM registry</strong>. You still need
     a compatible server to use that optional path; this book's Git-first path needs no central service.
   </p>
   <p>
-    The <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/specs/openapm-v0.1.md" rel="noreferrer">OpenAPM v0.1 Working Draft</a>
-    still defers a <em>normative registry wire contract</em> to v0.2. Standards maturity, shipped
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/specs/openapm-v1.0.0.md" rel="noreferrer">OpenAPM 1.0.0</a>
+    leaves the registry wire protocol outside its guarantee. Standards maturity, shipped
     client support, and public discovery are three different questions &mdash; none determines
     whether a Git lock can record a reproducible result.
     <a href="the-landscape-and-whats-next.html">Chapter 12</a> returns to that distinction.
@@ -407,9 +401,9 @@
 <aside class="callout callout-warn" id="ch2-audit-boundary">
   <h3><code>apm audit</code> is not <code>npm audit</code></h3>
   <p>
-    The cheat-sheet lines them up, but their jobs differ. In APM 0.31.0, built-in
-    <code>apm audit</code> scans installed packages for <strong>hidden-Unicode characters</strong> and,
-    with <code>--ci</code>, checks recorded integrity and deployment state. It is <em>not</em> a CVE
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/audit.md" rel="noreferrer">APM's built-in audit</a>
+    scans for hidden Unicode and can replay a recorded installation to detect drift.
+    <code>apm audit --ci</code> adds compliance checks. Neither is a CVE
     vulnerability feed like <code>npm audit</code> or <code>pip-audit</code>. Promise a teammate an
     integrity and hidden-character check, not a security-advisory scan.
     <a href="lifecycle.html">Chapter 7</a> covers exactly what it does and doesn't catch (and
@@ -425,10 +419,11 @@
 <p id="ch2-replay-boundary">
   A third honesty note sets up Part III. A Git dependency without a ref selects the default branch:
   <strong>without a lock, a fresh resolution can move</strong>. With unchanged Git declarations and a
-  lock, normal <code>apm install</code> reuses the locked graph, including transitives. Edit the declared
-  ref or version constraint, however, and normal install reconciles that new intent; update is not
-  the only operation that can change resolution
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">install contract</a>).
+  lock, <code>apm install</code> can reuse the locked graph, including transitives.
+  Edit the declaration and a non-frozen install can reconcile it. A frozen install refuses
+  a mismatch instead of rewriting the agreement. In 1.0 a plain install with <code>CI=true</code>
+  and an existing lock is already frozen. Without a lock it can still resolve and write one
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">install contract</a>).
   Commit the manifest/lock pair and retain access to its sources &mdash; not &ldquo;byte-for-byte,
   forever&rdquo; without conditions. <a href="the-lockfile-and-reproducibility.html">Chapter 6</a>
   makes the replay boundary concrete.
@@ -481,17 +476,11 @@ apm install microsoft/apm-sample-package#v1.0.0</code></pre>
   &ldquo;versions&rdquo; verb &mdash; the analogue of <code>npm view</code> / <code>pip index versions</code>:
 </p>
 
-<!--
-  ch2-view-versions: unchanged command, newly observed at 0.31.0 in
-  RunRoot/core-probes/logs/ch2-public-versions.{json,txt}; exit 0, 2026-09-15T22:30:31Z.
-  Actual argv: view microsoft/apm-sample-package versions; empty public-versions CWD, isolated home,
-  no default registry. CLI used the absolute prepared executable, not PATH. No verifier verdict added.
--->
 <figure class="code-example" id="ch2-view-versions">
   <figcaption>
     List Git tags and branches: the observed result included <code>v1.0.0</code> at
     <code>fb285168</code>, exit <code>0</code>, with no default registry configured.
-    <span class="apm-version">apm v0.31.0 &mdash; observed 2026-09-15</span>
+    <span class="apm-version">apm v1.0.0</span>
     <span class="needs-network">needs network</span>
   </figcaption>
   <pre><code class="language-bash"># Lists available remote tags and branches for the package.
@@ -501,50 +490,60 @@ apm view microsoft/apm-sample-package versions</code></pre>
 <p>
   A configured default registry can redirect that shorthand version query; do not assume every
   <code>versions</code> response lists Git refs
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/view.md" rel="noreferrer">version-query routing</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/view.md" rel="noreferrer">version-query routing</a>).
   For a small current install proof, reuse the book's
-  <code>backend/examples/updates/1.2/core/pinned-skill</code> fixture. Its explicit Git declaration
+  <a href="https://github.com/webmaxru/agent-package-manager-book/blob/v1.2/backend/examples/updates/1.2/core/pinned-skill/apm.yml" rel="noreferrer">pinned-skill manifest</a>
+  from <code>backend/examples/updates/1.2/core/pinned-skill</code>. Its explicit Git declaration
   selects only <code>style-checker</code> at commit
   <code>fb2851683be0e0e7711421d518bd8dba23b0b1f6</code>, avoiding the full sample's floating transitive
   dependency. This is a practice fixture, not a new Meridian milestone.
 </p>
 <p>
-  Copy only that fixture's <code>apm.yml</code> into a fresh, short-path scratch directory outside the
-  book checkout, starting without a lock or generated files. Using APM 0.31.0, run these two commands
-  consecutively there. The first records a result; the second exercises
-  <a href="#ch2-replay-boundary">unchanged-intent replay</a>.
+  Copy only that fixture's <code>apm.yml</code> into a fresh, short-path Git repository outside the
+  book checkout, starting without a lock or generated files. Run the commands below from there.
+  For comparison, the finished project with the 1.0.0 lock is in
+  <code>backend/examples/updates/1.3/core/pinned-skill</code>.
+  The first records a result; the second exercises <a href="#ch2-replay-boundary">unchanged-intent
+  replay</a>. The last one answers the question a reviewer actually asked: who put this file here?
 </p>
-<!--
-  ch2-current-replay: exact first two commands of the existing pinned-skill sequence, no new manifest.
-  Input: backend/examples/updates/1.2/core/pinned-skill/apm.yml, without the fixture lock on first install.
-  Manifest SHA-256: 345bd03e5b24af37425cffe624cf8d3ebafff7e60b061b7af1288de7ce65162b.
-  Explorer: RunRoot/core-probes/logs/fixture-pinned-skill-install and fixture-pinned-skill-restore.
-  Independent fixture evidence: RunRoot/verify-ch05/logs/public-pinned-skill-install and
-  public-pinned-skill-restore; both exact argv: install, normal short CWD, absolute prepared 0.31.0 CLI.
-  content/research/updates/1.2/ch05-verification.md records the prior fixture verification, 2026-09-16.
-  Complete generated/replayed lock SHA-256:
-  6b9ebb9ddcba38e6eddae38ca0c3658c2fabeee90e279857c9159f149ba09507.
-  Public Git access required on a cold cache. No new execution or Ch2 review verdict is asserted.
--->
 <figure class="code-example" id="ch2-current-replay">
   <figcaption>
-    Install then replay the existing pinned-skill fixture. Both commands exited <code>0</code>;
-    the second preserved the complete lock bytes.
-    <span class="apm-version">apm v0.31.0 &mdash; fixture verified 2026-09-16</span>
+    One skill, two copies and a trace back to the same source.
+    <span class="apm-version">apm v1.0.0</span>
     <span class="needs-network">needs public Git access on a cold cache</span>
   </figcaption>
   <pre><code class="language-bash">apm install
-apm install</code></pre>
+apm install --frozen
+apm view --file .agents/skills/style-checker/SKILL.md</code></pre>
 </figure>
 <p>
   The skill appeared at <code>.agents/skills/style-checker/SKILL.md</code> for Copilot/Cursor and
   <code>.claude/skills/style-checker/SKILL.md</code> for Claude. Its lock records the full commit,
-  even though the skill's inventory version is <code>unknown</code>, and has no
-  <code>generated_at</code>. That is the <a href="#ch2-source-identities">identity-and-content contract</a>,
-  not a timestamp test or proof of live harness behavior.
-  <a href="install-and-restore.html#ch5-current-setup">Chapter 5</a> explains the complete fixture
-  and its integrity checks; <a href="the-manifest-apm-yml.html">Chapter 4</a> is still where Meridian
-  writes its own first manifest.
+  even though the skill's inventory version is <code>unknown</code>. The frozen replay left
+  the lock byte-for-byte unchanged. The file query identified the direct dependency and reported
+  <code>matches the recorded deployed hash</code>.
+</p>
+<p>
+  In that disposable copy, append a line of text to the deployed skill. Ask about the same
+  file again. The owner still appears, but the answer changes to <code>modified since
+  deployment</code>. That query still exits zero: it successfully told you about drift.
+  A frozen install now exits one. Undo your test edit and the file matches again.
+  That is the difference between looking up a record and enforcing it.
+</p>
+<figure class="code-example" id="ch2-inventory">
+  <figcaption>
+    Answer a procurement request from the same lock, in either inventory format.
+    <span class="apm-version">apm v1.0.0</span>
+  </figcaption>
+  <pre><code class="language-bash">apm lock export --format cyclonedx
+apm lock export --format spdx</code></pre>
+</figure>
+<p>
+  Both <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/lock.md" rel="noreferrer">inventory exports</a>
+  list one package, not one per harness. Its identity includes the commit and selected
+  subpath. The export describes the lock; it neither rescans today's files nor certifies
+  who wrote them. <a href="the-manifest-apm-yml.html">Chapter 4</a> puts that distinction to
+  work in Meridian's first manifest.
 </p>
 
 <!-- SLOT: recap-and-next -->
@@ -558,7 +557,7 @@ apm install</code></pre>
   <li>
     The load-bearing lesson is the <strong>manifest-plus-lockfile contract</strong> (declared intent vs.
     pinned result), not the downloader or the registry &mdash; the registry is the most optional part.
-    Unchanged intent replays; edited intent asks install to reconcile a new result.
+    A non-frozen install can reconcile edited intent; a frozen one checks against the record.
   </li>
   <li>
     Agent context is in the pre-package-manager phase application code was in before lockfiles; that is

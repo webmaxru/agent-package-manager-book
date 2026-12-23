@@ -156,6 +156,7 @@
             <li>apm-policy.yml</li>
             <li>apm install</li>
             <li>supported harnesses</li>
+            <li>0.x to 1.0 migration</li>
             </ul>
           </aside>
         </div>
@@ -195,10 +196,8 @@
   server configurations &mdash; quietly shapes the code an agent writes, how it reviews changes, and
   which external tools it can reach. That makes it a real project dependency. Yet most teams still
   hand-maintain it as loose files scattered across per-harness directories and personal home folders,
-  with no single declared source of truth. APM's own framing is blunt: agents
-  &ldquo;need context to be useful &hellip; but today every developer sets this up manually. Nothing
-  is portable nor reproducible. There's no manifest for it&rdquo;
-  (<a href="https://github.com/microsoft/apm" rel="noreferrer">microsoft/apm README</a>).
+  with no single declared source of truth. When a reviewer asks which checkout rule applied to
+  yesterday's payment fix, a screenshot of today's editor settings won't answer the question.
 </p>
 
 <h4>The drift problem</h4>
@@ -207,10 +206,8 @@
   instructions, prompts, or MCP servers have quietly diverged &mdash; the classic
   <em>&ldquo;works on my machine&rdquo;</em> failure, now aimed at AI agents. A shared README doesn't
   save you: documentation describes <em>intent</em> but never restores <em>state</em>, so drift
-  returns the moment someone edits a local file. That is the difference APM draws between
-  &ldquo;follow this 12-step README&rdquo; and a single install command
-  (<a href="https://microsoft.github.io/apm/concepts/the-three-promises/" rel="noreferrer">the three
-  promises</a>).
+  returns the moment someone edits a local file. The question to ask on Monday morning is
+  whether a new hire can recover Friday's reviewed setup without borrowing a teammate's laptop.
 </p>
 
 <aside class="meridian-beat">
@@ -269,7 +266,7 @@
     each piece of context came from, and content destined for the harness is checked before deployment.
     A prompt is, in effect, a program for an LLM, so an unvetted prompt or transitive MCP server is real
     supply-chain surface
-    (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security model, APM 0.31.0</a>).
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">APM 1.0 security model</a>).
   </li>
   <li>
     <span class="property property--governance">Governance</span> &mdash; an organization can decide
@@ -293,7 +290,7 @@
 <p>
   APM borrows the manifest-plus-lockfile shape from npm, pip, and Cargo and applies it to the files
   that configure AI coding agents
-  (<a href="https://microsoft.github.io/apm/concepts/what-is-apm/" rel="noreferrer">What is APM?</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/concepts/how-apm-works.md" rel="noreferrer">How APM works</a>).
   Conceptually it is <strong>three files and one habit</strong> &mdash; you don't need any syntax yet,
   just the map:
 </p>
@@ -307,27 +304,28 @@
   <li>
     <code>apm.lock.yaml</code> &mdash; the <strong>lockfile</strong>. Machine-generated, never
     hand-edited: it records resolved sources and content hashes for repeatable restores and integrity
-    checks (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile specification, APM 0.31.0</a>).
+    checks. Its deployment records connect a managed file to its owner
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile specification</a>).
     This carries <span class="property property--reproducibility">Reproducibility</span> and supports
     <span class="property property--security">provenance</span>;
     <a href="the-lockfile-and-reproducibility.html">Chapter 6</a> explains the boundaries.
   </li>
   <li>
-    <code>apm-policy.yml</code> &mdash; <strong>install-time governance</strong> (early preview).
+    <code>apm-policy.yml</code> &mdash; <strong>install-time governance</strong>.
     An organization's allow/deny rules for sources and MCP servers, checked at install time.
     The file isn't generated in each repo by default: APM discovers organization policy from the
-    project's Git remote using <a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/apm-policy.md#where-it-lives" rel="noreferrer">host-specific locations</a>.
+    project's Git remote using <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/apm-policy.mdx#where-it-lives" rel="noreferrer">host-specific locations</a>.
     GitHub prefers <code>.github-private</code> before <code>.github</code> and other fallbacks;
-    GitLab and Azure DevOps use different layouts. Authoring and enforcement boundaries come in
+    GitLab and Azure DevOps use different layouts. A machine administrator can also set a baseline
+    that applies even to personal installs. Authoring and enforcement boundaries come in
     <a href="governance-and-policy.html">Chapter 9</a>. This carries
     <span class="property property--governance">Governance</span>.
   </li>
   <li>
     <code>apm install</code> &mdash; the <strong>habit</strong>. The one command that reads the
     manifest (and lockfile) and materializes supported context for the selected targets. Onboarding
-    stops being a 12-step README and becomes <code>git clone</code> then <code>apm install</code>
-    (<a href="https://microsoft.github.io/apm/concepts/the-three-promises/" rel="noreferrer">the three
-    promises</a>).
+    starts with <code>git clone</code> then <code>apm install</code>. A first install can still
+    require access to a private dependency or a decision about an executable.
   </li>
 </ul>
 <p>
@@ -338,12 +336,11 @@
 
 <h4>Four properties, three promises</h4>
 <p>
-  The four properties are <em>this book's</em> teaching frame. APM itself commits to
-  <strong>three promises</strong>, described in the docs as &ldquo;deliberately small and
-  load-bearing&rdquo;:
-  <a href="https://microsoft.github.io/apm/concepts/the-three-promises/" rel="noreferrer">portable by
-  manifest, secure by default, governed by policy</a>. Here is the bridge, so no property is left an
-  orphan slogan:
+  The four properties are <em>this book's</em> teaching frame. The
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/README.md#the-three-promises" rel="noreferrer">APM 1.0 README</a>
+  names three promises: <strong>portable by manifest, verified by lockfile, governed by policy</strong>.
+  Notice the middle one. Matching a reviewed file and deciding whether to trust its author
+  are different jobs.
 </p>
 <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table>
   <caption>How the book's four properties map onto APM's three official promises.</caption>
@@ -362,13 +359,13 @@
     </tr>
     <tr>
       <td><span class="property property--reproducibility">Reproducibility</span></td>
-      <td>(carried under &ldquo;portable by manifest&rdquo;)</td>
+      <td>Verified by lockfile</td>
       <td><code>apm.lock.yaml</code> &mdash; resolved sources + content hashes</td>
     </tr>
     <tr>
       <td><span class="property property--security">Provenance / security</span></td>
-      <td>Secure by default</td>
-      <td>content hashes + install-time scanning</td>
+      <td>Verified by lockfile + governed by policy</td>
+      <td>recorded origins and hashes, install-time scanning, approval rules</td>
     </tr>
     <tr>
       <td><span class="property property--governance">Governance</span></td>
@@ -378,41 +375,33 @@
   </tbody>
 </table></div>
 <p>
-  The book deliberately splits <em>reproducibility</em> out as its own property even though APM files
-  it under the first promise. That is a teaching choice, not a fourth promise in the docs &mdash; a
-  distinction the pitfalls below make sharper.
+  A matching hash answers &ldquo;is this the copy we recorded?&rdquo; The same hash would match
+  if Meridian had recorded a bad instruction on Friday. Someone still has to review the rule.
 </p>
 
 <h4>One context, many harnesses</h4>
-<!--
-  Bounded projection: core-reference.md sections 3, 5, 7;
-  backend/examples/updates/1.2/core/local-instruction (fixture-local-instruction-install).
-  Whole native registration: RunRoot/core-probes/logs/ch3-plugin-native.json;
-  registration is not evidence of runtime loading or an audit-clean native-plugin restore.
--->
 <p>
   A <em>harness</em> is a specific AI coding tool that reads agent-context files.
   <strong>Harness parity</strong> means preserving declared intent in the native forms each selected
   target supports, not identical bytes or every primitive on every harness. For example, APM projects
   a shared instruction into <code>.github/instructions/</code>, <code>.claude/rules/</code>, and
   <code>.cursor/rules/</code>, adapting its metadata for each tool
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">target matrix, APM 0.31.0</a>).
-  Targets come from your declaration or APM's resolution process, not a fan-out to every tool by
-  default (<a href="install-and-restore.html">Chapter 5</a>). Meridian can maintain one authored
-  instruction rather than three independent copies.
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">target matrix</a>).
+  Meridian wants all three in version control. If one developer tries a fourth tool, that
+  choice needn't appear in anyone else's next pull. APM 1.0 separates the team's declared
+  destinations from a developer's personal ones. <a href="install-and-restore.html">Chapter 5</a>
+  shows how to tell which is which.
 </p>
 <p>
-  Package format matters too. Legacy plugins can project individual primitives, whereas recognized
-  <a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/consumer/copilot-agent-plugins.md" rel="noreferrer">Agent Plugins v1</a>
-  stay whole for native Copilot registration. They are not automatically flattened into equivalent
-  Claude or Cursor files. <a href="primitives-and-harnesses.html">Chapter 3</a> explains the
+  Package format matters too. A skill can travel on its own. A
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/install-plugins.md" rel="noreferrer">native plugin</a>
+  can stay whole and require registration and approval in a particular harness.
+  <a href="primitives-and-harnesses.html">Chapter 3</a> explains the
   primitive/package distinction.
 </p>
 <p>
-  Crucially, APM writes the files each tool already understands and then &ldquo;stays out of the way
-  at agent runtime&rdquo;
-  (<a href="https://microsoft.github.io/apm/concepts/what-is-apm/" rel="noreferrer">What is APM?</a>).
-  It manages context; it does not proxy or sandbox the agent.
+  APM writes files the tool understands. The tool decides what to load, when to start a
+  process and which permissions it gets.
 </p>
 
 <aside class="leader-callout">
@@ -420,8 +409,8 @@
   <p>
     Notice what moves onto the balance sheet. Once agent context is a declared, reviewed file, three
     costs shrink: <strong>onboarding</strong> (a clone-and-install replaces the wiki-plus-Slack
-    ritual), <strong>audit</strong> (you can answer &ldquo;which tools and prompts are installed, and
-    from where?&rdquo; from a lockfile instead of a survey), and <strong>supply-chain risk</strong>
+    ritual), <strong>audit</strong> (you can compare the team's recorded files against what is
+    actually installed rather than relying on a survey), and <strong>supply-chain risk</strong>
     (reviewed organization policy can be checked at install time rather than left to individual
     setup habits). The reframe is simple: agent context deserves the same declaration and review
     discipline you already require of <code>package.json</code> or <code>requirements.txt</code>.
@@ -476,19 +465,14 @@
 <aside class="callout callout-warn">
   <h3>Pitfall: four properties are the frame, not APM's promises</h3>
   <p>
-    Don't tell a colleague &ldquo;APM makes four promises.&rdquo; It doesn't. The docs commit to
-    exactly <strong>three</strong>: portable by manifest, secure by default, governed by policy
-    (<a href="https://microsoft.github.io/apm/concepts/the-three-promises/" rel="noreferrer">the three
-    promises</a>). <em>Portability, reproducibility, provenance/security, and governance</em> are this
-    book's teaching lens; reproducibility lives <em>inside</em> the first promise. Use the four to
-    reason; cite the three when you quote APM.
+    Older guides say &ldquo;secure by default.&rdquo; In 1.0, &ldquo;verified by lockfile&rdquo;
+    describes a narrower guarantee. Ask what was verified, who approved it and what the harness
+    may do with it. The lockfile alone cannot answer all three questions.
   </p>
 </aside>
 
 <aside class="callout callout-warn">
   <h3>Pitfall: policy governs installs, the harness governs runtime</h3>
-  <!-- Scan/trust scope: operations-reference.md OP08.1 and OP08.3;
-       RunRoot/operations-probes/logs/scan-source-only-install.json and scan-admissible-selected-skill.json. -->
   <p>
     &ldquo;Governed by policy&rdquo; does <em>not</em> mean APM controls what your agent may do while
     it runs. Installation scans the authorized deployable content before it becomes agent-readable;
@@ -496,12 +480,95 @@
   </p>
   <p>
     A clean scan, a matching hash, or a trust grant does not prove benign intent or authenticate the
-    publisher (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security model, APM 0.31.0</a>).
+    publisher (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security model</a>).
     The harness still controls runtime permissions: APM is an install-time integrity and governance
     layer, <strong>not</strong> a runtime sandbox.
     <a href="security-by-default.html">Chapter 8</a> develops those trust boundaries.
   </p>
 </aside>
+
+<h3 id="upgrading-from-0-x">Already using APM 0.x? Start here</h3>
+<p>
+  Keep a clean copy of the last working revision. Rehearse the upgrade on a branch with
+  the old lock intact. That way, a reviewer can tell a change of file format from a change
+  of supplier. If this is your first project, skip ahead to Meridian's inventory.
+</p>
+<ol>
+  <li>
+    <strong>Upgrade the readers first.</strong> Start with CI and update bots, then developers.
+    APM 0.36.1 and older can't read lock format 4; some later 0.x clients also reject
+    a newer writer. See <a href="the-lockfile-and-reproducibility.html">Chapter 6</a>
+    and the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/compatibility.md#upgrade-order" rel="noreferrer">upgrade order</a>.
+  </li>
+  <li>
+    <strong>Decide which files belong to the team.</strong> Name the harnesses explicitly.
+    The removed <code>agents</code> target meant <code>copilot</code>, not the shared
+    skills directory. Use <code>agent-skills</code> if that directory was the intent.
+    Check for personal choices before committing new files
+    (<a href="primitives-and-harnesses.html">Chapter 3</a>,
+    <a href="install-and-restore.html">Chapter 5</a>).
+  </li>
+  <li>
+    <strong>Review what can run.</strong> Change MCP placeholders from <code>&lt;VAR&gt;</code>
+    to <code>${VAR}</code>, review the shared Copilot/Claude <code>.mcp.json</code> and
+    revisit executable approvals. APM stops writing Windsurf hooks and retires its own
+    entries on install. Check that your own entries remain
+    (<a href="the-manifest-apm-yml.html">Chapter 4</a>,
+    <a href="security-by-default.html">Chapter 8</a>).
+  </li>
+  <li>
+    <strong>Prove the change.</strong> Make one online, non-frozen install in the upgrade
+    checkout. Review the manifest, lock and deployed files together. In a clean checkout
+    of the proposed revision, require a frozen restore and a CI audit. Remove conflicting
+    policy options: requesting a policy and disabling it in the same audit is now a usage
+    error. Check that the intended policy actually ran
+    (<a href="governance-and-policy.html">Chapter 9</a>,
+    <a href="enterprise-at-fleet-scale.html">Chapter 11</a>).
+  </li>
+</ol>
+<h4 id="upgrade-rehearsal">What would make you stop the rollout?</h4>
+<p>
+  A green audit and an unchanged lock can both hide a change that matters. Here is what
+  happened when we took three small projects through the upgrade. No agent or server ran.
+</p>
+<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table>
+  <caption>Upgrade rehearsals with APM 1.0.0</caption>
+  <thead><tr><th scope="col">Starting point</th><th scope="col">What changed</th><th scope="col">Review decision</th></tr></thead>
+  <tbody>
+    <tr>
+      <th scope="row">One rule, three editors (0.31.0)</th>
+      <td>The frozen install read the old lock but stopped at the Cursor rule. Only that
+        projection had a different hash.</td>
+      <td>Review the rendered rule as well as the lock. After a deliberate local install,
+        a clean frozen restore reproduced all three files.</td>
+    </tr>
+    <tr>
+      <th scope="row">A server with <code>&lt;EXAMPLE&gt;</code> in the manifest (0.40.3)</th>
+      <td>The generated file already said <code>${EXAMPLE}</code>. All 17 CI checks passed,
+        but install rejected the old spelling in the source.</td>
+      <td>Fix <code>apm.yml</code>, not the generated file. Install and audit then both passed.</td>
+    </tr>
+    <tr>
+      <th scope="row">Two Windsurf hooks (0.40.3)</th>
+      <td>Install removed the APM entry and its ownership file, kept the personal entry
+        and left the lock untouched.</td>
+      <td>Compare the actual configuration. If you depended on a hook, confirm what
+        the harness really runs before relying on it.</td>
+    </tr>
+  </tbody>
+</table></div>
+<p>
+  To repeat the first rehearsal, copy the
+  <a href="https://github.com/webmaxru/agent-package-manager-book/tree/v1.2/backend/examples/updates/1.2/core/local-instruction" rel="noreferrer">old rule project</a>
+  including its hidden <code>.apm</code> folder and lock into an empty Git checkout.
+  Preserve the original LF line endings. Outside CI, try <code>apm install --frozen</code>
+  first. Read the path it names before running <code>apm install</code> and reviewing the
+  diff. Compare your result with <code>backend/examples/updates/1.3/core/local-instruction</code>
+  in the book repository. Never train CI to rewrite the evidence on a failed check.
+  See the <a href="https://github.com/microsoft/apm/blob/v1.0.0/CHANGELOG.md#known-issues" rel="noreferrer">1.0.0 audit limitation</a>.
+  If a rehearsal fails, keep the last reviewed revision and its matching toolchain together
+  while you investigate.
+</p>
 
 <aside class="callout callout-info">
   <h3>Heads-up for Chapter 2: names can collide</h3>
@@ -591,18 +658,10 @@
   dependency buckets ready to fill in later chapters:
 </p>
 
-<!--
-  Example ch1-conceptual-manifest: unchanged illustrative snapshot, not an executed install.
-  Archive: RunRoot/core-probes/historical-core-blocks.json, the-context-problem block 2.
-  Related current fixture, not this sketch: backend/examples/updates/1.2/core/local-instruction.
-  Targets/includes evidence: core-reference.md sections 3-4; probes fixture-local-instruction-install
-  and ch4-includes-not-install-filter. Do not transfer their execution stamps to this snapshot.
--->
 <figure class="code-example" id="ch1-conceptual-manifest">
   <figcaption>
-    Historical snapshot &mdash; conceptual target <code>apm.yml</code> for
-    <code>meridian-checkout</code>, illustrative only, not an executed install.
-    <span class="apm-version">apm v0.23.1</span>
+    The empty starting manifest for <code>meridian-checkout</code>.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
   <pre tabindex="0"><code class="language-yaml">name: meridian-checkout-agent-context
 version: 0.1.0
@@ -618,13 +677,15 @@ includes: auto</code></pre>
 </figure>
 
 <p>
-  Read it as a promise, not yet a program. <code>name</code>, <code>version</code>, and
+  <code>name</code>, <code>version</code>, and
   <code>description</code> identify the package; <code>targets</code> lists the three harnesses Meridian
   uses; <code>dependencies</code> uses two buckets here &mdash; <code>apm</code> for context packages
   and <code>mcp</code> for MCP servers &mdash; both empty for now. <code>includes: auto</code> explicitly
   consents to deploying discovered local content; it is not an install-discovery filter
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/manifest-schema.md#39-includes" rel="noreferrer">manifest reference, APM 0.31.0</a>).
-  One reviewable file, three harnesses, one future <code>apm install</code>.
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/manifest-schema.md#39-includes" rel="noreferrer">manifest reference</a>).
+  In an otherwise empty checkout, <code>apm targets</code> already lists the three as active,
+  but <code>apm install</code> creates no lockfile: there's nothing to restore yet.
+  The first shared rule changes that.
   <a href="the-manifest-apm-yml.html">Chapter 4</a> develops this sketch;
   <a href="install-and-restore.html">Chapter 5</a> runs the install for real.
 </p>
@@ -647,7 +708,7 @@ includes: auto</code></pre>
     <span class="property property--governance">Governance</span>.
   </li>
   <li>
-    APM delivers them through three official promises &mdash; portable by manifest, secure by default,
+    APM describes three promises &mdash; portable by manifest, verified by lockfile,
     governed by policy &mdash; so the four-property lens maps cleanly onto what APM ships.
   </li>
   <li>
@@ -679,7 +740,7 @@ includes: auto</code></pre>
 
       <footer class="site-footer chapter-footer">
         <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="https://isainative.substack.com/p/free-agentic-workflows-book" rel="noreferrer">Get the free PDF</a></p>
-        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.2 · Updated September 16, 2026</a></p>
+        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.3 · Updated December 23, 2026</a></p>
       </footer>
     </div>
   </div>

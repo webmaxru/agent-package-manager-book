@@ -1,0 +1,88 @@
+lockfile_version: '4'
+apm_version: 1.0.0
+manifest_targets:
+- claude
+- copilot
+- cursor
+dependencies:
+- repo_url: microsoft/apm-sample-package
+  name: style-checker
+  host: github.com
+  resolved_commit: fb2851683be0e0e7711421d518bd8dba23b0b1f6
+  resolved_ref: fb2851683be0e0e7711421d518bd8dba23b0b1f6
+  version: unknown
+  virtual_path: .apm/skills/style-checker
+  is_virtual: true
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/style-checker
+  - .agents/skills/style-checker/LICENSE
+  - .agents/skills/style-checker/SKILL.md
+  - .claude/skills/style-checker
+  - .claude/skills/style-checker/LICENSE
+  - .claude/skills/style-checker/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/style-checker/LICENSE: sha256:2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c
+    .agents/skills/style-checker/SKILL.md: sha256:1142700284d253c15e561434362ae6203db08e41ef07e7082386df3651738829
+    .claude/skills/style-checker/LICENSE: sha256:2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c
+    .claude/skills/style-checker/SKILL.md: sha256:1142700284d253c15e561434362ae6203db08e41ef07e7082386df3651738829
+  content_hash: sha256:7a697dc6c2fe5717f94954d6927da4e55af31be3b8fcfac9f90c515509021e27
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/skills/style-checker
+  runtime: null
+  scope: project
+  owners:
+  - microsoft/apm-sample-package/.apm/skills/style-checker
+  active_owner: microsoft/apm-sample-package/.apm/skills/style-checker
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/style-checker/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - microsoft/apm-sample-package/.apm/skills/style-checker
+  active_owner: microsoft/apm-sample-package/.apm/skills/style-checker
+  content_hash: sha256:2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c
+- kind: project-relative
+  target: claude
+  value: .claude/skills/style-checker/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - microsoft/apm-sample-package/.apm/skills/style-checker
+  active_owner: microsoft/apm-sample-package/.apm/skills/style-checker
+  content_hash: sha256:1142700284d253c15e561434362ae6203db08e41ef07e7082386df3651738829
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/style-checker
+  runtime: null
+  scope: project
+  owners:
+  - microsoft/apm-sample-package/.apm/skills/style-checker
+  active_owner: microsoft/apm-sample-package/.apm/skills/style-checker
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/style-checker/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - microsoft/apm-sample-package/.apm/skills/style-checker
+  active_owner: microsoft/apm-sample-package/.apm/skills/style-checker
+  content_hash: sha256:2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/style-checker/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - microsoft/apm-sample-package/.apm/skills/style-checker
+  active_owner: microsoft/apm-sample-package/.apm/skills/style-checker
+  content_hash: sha256:1142700284d253c15e561434362ae6203db08e41ef07e7082386df3651738829

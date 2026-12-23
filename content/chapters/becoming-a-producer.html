@@ -1,198 +1,100 @@
 <!--
-  Chapter 10 - Becoming a Producer (authored content fragment).
-  Injected by site/generate.py into site/chapters/becoming-a-producer.html at each
-  slot marker below. No page chrome, no h1/h2 (the shell renders those).
-  Edition 1.2 target: exactly APM 0.31.0, from the historical 0.23.1 chapter.
-  Current authority: content/research/updates/1.2/producer-reference.md,
-  theory.md sections 1, 3, 5, 7-8, and core-reference.md sections 4-5.
-  Historical authority: content/research/10-becoming-a-producer-reference.md,
-  10-becoming-a-producer-theory.md, and backend/examples/ch10/.
-  Historical snapshots retain their 0.23.1 stamps; they are not current transcripts.
-  No commands were executed during authoring. Current execution claims below map to
-  explorer observations, not independent code-verifier or reviewer verdicts.
-
-  Example-comment aliases:
-  Historical = backend/examples/ch10/meridian-standards
-  ProducerFixtures = backend/examples/updates/1.2/producer
-  RunRoot = the orchestrator's session artifacts directory, under files/book-v1.2
-  Producer probe IDs map to RunRoot/producer-probes/logs/<id>.json and .txt;
-  inventories/read-only assertions are in that directory's evidence-assertions.json.
-  Core probe IDs map to RunRoot/core-probes/logs/<id>.json and .txt.
-  Frozen executable: RunRoot/apm-native/unpacked/apm-windows-x86_64/apm.exe.
-  Use fresh short-path normal-CWD copies and isolated home/config/cache, never the book root.
-  Preserve genuine locks; do not repair known native replay or legacy pack failures by editing them.
-  Meridian remains a Claude-compatible instruction + prompt + skill package, not Agent Plugins 1.0.
+  Chapter 10 - Becoming a Producer. Book 1.3 / APM 1.0.0.
+  Execution record: content/research/updates/1.3/ch10-verification.md.
+  The historical source, metadata and private return below are not new releases.
 -->
 
 <!-- SLOT: objective -->
 <p>
-  After this chapter you can take agent context that already works in one repo &mdash; a prompt, an
-  instruction set, a skill &mdash; and <strong>extract it into a standalone, versioned APM
-  package</strong> that other teams install through the same <a href="install-and-restore.html">Chapter
-  5</a> <code>apm install</code> loop, instead of copying the files by hand. You will see why
-  copy-paste reuse quietly recreates <a href="the-context-problem.html">Chapter 1</a>'s drift, author a
-  producer <code>apm.yml</code>, snapshot the package with <code>apm pack</code>, and read the crucial
-  <strong>producer/consumer symmetry</strong>: producing adds <em>no fifth property</em> &mdash; it
-  makes you the <em>source</em> of <span class="property property--portability">Portability</span>,
-  <span class="property property--reproducibility">Reproducibility</span>,
-  <span class="property property--security">Provenance</span>, and
-  <span class="property property--governance">Governance</span> for everyone downstream.
-</p>
-<p>
-  <strong>Edition 1.2 &mdash; inspected CLI: exactly APM 0.31.0.</strong> The current worked example uses a
-  <a href="#ch10-ex13-local-bundle">separate local-bundle fixture</a>; it does not silently change the
-  original Meridian manifest. Clearly labelled v0.23.1 snapshots preserve the earlier package and
-  private-Git story, not a claim that their historical outputs were produced by this release.
+  After this chapter you can turn a shared instruction, prompt and skill into a versioned
+  package, test what another team actually receives and choose between a Git dependency,
+  a bundle and a marketplace listing.
 </p>
 
 <!-- SLOT: concept-theory -->
-<h3>Reuse-by-copy is the Chapter 1 problem wearing a helpful face</h3>
+<h3>Who gets the fix?</h3>
 <p>
-  <a href="the-context-problem.html">Chapter 1</a> opened on drift: three copies of a review prompt in
-  three home directories, each checking a slightly different threat model. Chapters 4&ndash;9 fixed that
-  <em>inside</em> one repo &mdash; a manifest, a lockfile, a policy gate. But the moment a
-  <em>second</em> team wants your good prompt, the old failure is one paste away. Copy the
-  checkout-review prompt into another repo and the two copies begin to diverge immediately: no shared
-  version, no lockfile, no review trail, no way to answer &ldquo;which prompt produced this
-  behaviour?&rdquo; The uncomfortable truth this chapter names is that <strong>reuse-by-copy recreates
-  the exact drift the book set out to kill.</strong>
+  You find a mistake in the checkout-review prompt. It checks that a payment retry has an
+  identifier, but it should check that the retry uses the <em>same</em> identifier as the
+  original attempt. You fix the prompt. Which other service still has the old rule?
 </p>
 <p>
-  <strong>Producing</strong> is the fix. It is the act of extracting context that already works &mdash;
-  a prompt, a skill, an instruction set &mdash; into a standalone, versioned APM package that other
-  repos install through the normal <code>apm install</code> loop, rather than copying files by hand. A
-  copy is a point-in-time snapshot that starts drifting the instant it is made; a <em>dependency</em> is
-  a pinned, hashed reference that a lockfile can reproduce and <code>apm update</code> can advance
-  deliberately (<a href="lifecycle.html">Chapter 7</a>). Producing converts copies into dependencies.
-  APM frames the whole ramp around one promise: &ldquo;there is no separate &lsquo;build
-  pipeline&rsquo; &mdash; the CLI is the build pipeline&rdquo;
-  (<a href="https://microsoft.github.io/apm/producer/" rel="noreferrer">Producer overview</a>).
-</p>
-
-<aside class="callout callout-warn">
-  <h3>Misconception: &ldquo;we already reuse our prompts &mdash; we just copy the files&rdquo;</h3>
-  <p>
-    Copying <em>is</em> the anti-pattern, not the solution &mdash; it is the Chapter 1 drift problem
-    with a friendly face. Reuse only becomes <em>governed</em> reuse when it flows through a versioned
-    package: one name, one version, one reviewable source that consumers restore for their supported
-    targets instead of maintaining independent forks.
-  </p>
-</aside>
-
-<h3>Meridian can keep <code>apm.yml</code> + <code>.apm/</code></h3>
-<p>
-  Here is the part that removes the intimidation: Meridian needs no separate packaging language.
-  Its producer package is a directory with <code>apm.yml</code>, a <code>.apm/</code> source tree,
-  and a README for consumers. That remains a good authoring layout, but it is <em>not the only
-  installable shape</em>: root skills, skill collections, and plugins have their own intake rules
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/package-types.md" rel="noreferrer">APM 0.31.0 package types</a>).
-</p>
-<p>
-  You already know this shape from both sides. In <a href="primitives-and-harnesses.html">Chapter 3</a>
-  and <a href="the-manifest-apm-yml.html">Chapter 4</a> you <em>authored</em> primitives under
-  <code>.apm/instructions/</code> and <code>.apm/prompts/</code>; in
-  <a href="install-and-restore.html">Chapter 5</a> you <em>consumed</em> other people's packages that
-  had exactly those directories. Producing is not new authoring &mdash; it is <strong>relocation into a
-  package shape</strong>. The same source-vs-build split from Chapter 3 is now your responsibility:
-  <code>.apm/</code> is what you author; APM-managed files under <code>.github/</code>,
-  <code>.claude/</code>, <code>.cursor/</code>, and shared <code>.agents/</code> are deployment output.
-  The generated lockfile is still a reviewable record to commit when sharing a reproducible project
-  (<a href="the-lockfile-and-reproducibility.html">Chapter 6</a>). &ldquo;Edit the source under
-  <code>.apm/</code> and re-run <code>apm install</code> &mdash; never edit the deployed copy&rdquo;
-  (<a href="https://microsoft.github.io/apm/concepts/package-anatomy/" rel="noreferrer">package
-  anatomy</a>).
-</p>
-
-<h3>The symmetry: everything you consumed, you now become the source of</h3>
-<p>
-  Producing does not add a fifth property to the book's four. It <strong>flips your role</strong>.
-  Every benefit the earlier chapters named as a <em>consumer</em> win, the reader now supplies to
-  downstream teams. When Meridian ships <code>meridian-standards</code>, its consumers get:
-</p>
-<ul>
-  <li>
-    <span class="property property--portability">Portability</span> &mdash; one manifest compiles the
-    same supported intent onto Copilot, Claude Code, and Cursor, not necessarily identical native bytes
-    (<a href="install-and-restore.html">Chapter 5</a>);
-  </li>
-  <li>
-    <span class="property property--reproducibility">Reproducibility</span> &mdash; declared Git
-    dependencies get a <code>resolved_commit</code> and <code>content_hash</code>, so unchanged
-    intent and its lock can be replayed; a packed bundle also records a per-payload-file SHA-256 map
-    (<a href="the-lockfile-and-reproducibility.html">Chapter 6</a>);
-  </li>
-  <li>
-    <span class="property property--security">Provenance</span> &mdash; a pinned, hashed, reviewable
-    source that passes the same install-time scanners from
-    <a href="security-by-default.html">Chapter 8</a>;
-  </li>
-  <li>
-    <span class="property property--governance">Governance</span> &mdash; the package installs through
-    the same <code>apm-policy.yml</code> gate from <a href="governance-and-policy.html">Chapter 9</a>;
-    a policy can even <em>require</em> it, as Meridian plans to do with
-    <code>require: meridian-finance/meridian-standards</code> once the package is available.
-  </li>
-</ul>
-<p>
-  This is the spine sentence of the whole book landing: the reader stops being an <em>npm user</em> and
-  becomes an <em>npm publisher</em> &mdash; the same manifest, lockfile, and policy discipline, now
-  pointed outward. APM states the symmetry directly: &ldquo;every package you publish here installs
-  through the [consumer ramp's] <code>apm install</code> command&rdquo;
-  (<a href="https://microsoft.github.io/apm/producer/" rel="noreferrer">Producer overview</a>). The
-  official ramp is a five-rung ladder &mdash; <em>author &rarr; compile &rarr; preview &rarr; pack
-  &rarr; publish</em> &mdash; and this chapter walks the two rungs that matter for internal reuse:
-  <strong>author the package</strong>, and <strong>pack it</strong>, then closes the loop by installing
-  the result back into a scratch repo. &ldquo;You don't need a marketplace to start&rdquo;
-  (<a href="https://microsoft.github.io/apm/producer/" rel="noreferrer">Producer overview</a>).
-</p>
-
-<h3 id="ch10-distribution-contract">Choose a contract that preserves what you are sharing</h3>
-<p>
-  A package name, a distribution format, and a harness are different things. Putting a prompt in a
-  ZIP does not make it a skill; adding a schema URL does not make every harness able to load it.
-  <strong>Portability is bounded by the components the format carries and the consumer supports.</strong>
-  The <a href="#ch10-formats">format choice below</a> implements that boundary. Meridian must keep
-  its engineering instructions, checkout-review prompt, and review skill together; a skill-only
-  format is not an upgrade for that package.
+  If you sent the file in a chat, you have to remember who asked for it, find out where they
+  put it and hope they haven't made a different fix. That's <a href="the-context-problem.html">Chapter 1</a>
+  all over again, this time <em>between</em> repositories. If you released a package, each
+  consumer can point to a specific revision and review the change before taking it. You can
+  still have two versions in use. Now you can tell which two, and why.
 </p>
 
 <aside class="meridian-beat">
   <h3>Meridian</h3>
   <p>
-    A second Meridian service asks for the checkout-review prompt and the fraud-domain engineering
-    rules. The <a href="the-context-problem.html">Chapter 1</a> move would be to paste them into a Slack
-    thread &mdash; and start the drift clock. Instead, the platform team makes the pivot from consumer to
-    producer: they lift the checkout-review prompt, the shared engineering instructions, and the
-    secure-payment-review skill out of <code>meridian-checkout</code> and into a new package,
-    <code>meridian-standards</code>, owned by <strong>Meridian Platform Engineering</strong>. Every one
-    of those files already existed in the checkout repo &mdash; producing is relocation, not new work.
-    By the end of the chapter that package will come <em>back in</em> to <code>meridian-checkout</code>
-    as a pinned dependency, and the version graduates to <code>1.0.0</code>.
+    A second service asks for the checkout-review prompt and the fraud team's engineering
+    rules. Meridian Platform Engineering takes ownership of <code>meridian-standards</code>:
+    the shared instruction, the prompt and the <code>secure-payment-review</code> skill from
+    <code>meridian-checkout</code>. The checkout team will become a consumer of its own
+    conventions. Before it removes a single local file, you want to see the prompt in a
+    second repository, along with the rule about <code>Money</code> and the skill that
+    checks <code>paymentAttemptId</code>.
   </p>
 </aside>
 
-<!-- SLOT: in-apm -->
-<p id="ch10-current-setup">
-  For current commands, <code>$Apm</code> means the <strong>absolute path to the checksum-checked
-  0.31.0 executable</strong> from <a href="install-and-restore.html#ch5-current-setup">Chapter 5's
-  setup</a>, not whichever <code>apm</code> is on PATH. Use short, disposable copies outside the book
-  checkout, with isolated user/config/cache directories. Fixture names below are relative to
-  <code>backend/examples/updates/1.2/producer/</code>; copy the whole fixture, including hidden
-  source directories and its genuine lockfile. No example needs a live agent session.
-</p>
-<h3>A producer package is a directory you already know how to read</h3>
+<h3 id="ch10-distribution-contract">Decide what the other team is depending on</h3>
 <p>
-  Here is <code>meridian-standards</code> as a plain directory. Nothing is scaffolded by a special
-  tool: an <code>apm.yml</code>, a <code>README.md</code>, and one subdirectory per primitive type under
-  <code>.apm/</code>. Read it and you will recognise every file from earlier chapters.
+  Start with the source. Meridian already has an <code>apm.yml</code> and a
+  <code>.apm/</code> directory. Move the reusable parts into their own repository. Keep
+  checkout-specific settings, personal preferences and credentials out. A tagged Git
+  repository is enough for another APM project to depend on it. You don't need to build
+  an archive or maintain a catalog to release a Git package
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/producer/create-a-package.mdx" rel="noreferrer">Create a package</a>).
 </p>
+<p>
+  A <strong>bundle</strong> solves a different problem: the second team needs a copy it can
+  carry to a disconnected machine. A <strong>marketplace</strong> helps that team find a
+  package and its source. And a <strong>native plugin</strong> lets a particular harness
+  load a unit rather than a collection of loose files. A catalog can point to a plugin.
+  Neither the listing nor the word &ldquo;plugin&rdquo; tells you what the harness will load.
+</p>
+<p>
+  The <a href="https://github.com/microsoft/apm/blob/v1.0.0/README.md#the-three-promises" rel="noreferrer">three promises</a>
+  now have a producer on the other end:
+</p>
+<ul>
+  <li>
+    <strong>Portable by manifest.</strong> For <span class="property property--portability">Portability</span>,
+    tell consumers which components you ship and test the targets they use. A skill that travels
+    without its companion instruction isn't the checkout review you promised.
+  </li>
+  <li>
+    <strong>Verified by lockfile.</strong> For <span class="property property--reproducibility">Reproducibility</span>,
+    leave published tags alone. Consumers record the commit and hashes. For
+    <span class="property property--security">Provenance / security</span>, give them a source,
+    owner and review trail they can check independently of those hashes.
+  </li>
+  <li>
+    <strong>Governed by policy.</strong> For <span class="property property--governance">Governance</span>,
+    name dependencies and any executable capabilities a reviewer will have to permit.
+    <a href="governance-and-policy.html">Chapter 9</a>'s rules still apply at the receiving end.
+    Meridian can require the package once it's available to every affected team.
+  </li>
+</ul>
 
-<!-- Example ch10-ex01-source-tree: Historical authored tree, 0.23.1 snapshot.
-     ProducerFixtures/local-bundle reuses these three primitive files, not this README or manifest. -->
+<!-- SLOT: in-apm -->
+<h3>Keep the source separate from the copies</h3>
+<p id="ch10-current-setup">
+  <strong>Book 1.3 &middot; APM 1.0.0 &middot; 23 December 2026.</strong>
+  In the PowerShell examples, <code>$Apm</code> is the absolute path to the checksum-verified
+  executable from <a href="install-and-restore.html">Chapter 5</a>. Use a separate disposable
+  Git repository and isolated home and cache for each example, outside the book checkout.
+  Unless stated otherwise, sample names refer to <code>backend/examples/updates/1.2/producer/</code>.
+  Copy the named sample's <em>contents</em>, including hidden source directories, without its
+  historical lock. We're building new test projects from those inputs, not deleting a shared lock
+  to get an upgrade past CI. <a href="enterprise-at-fleet-scale.html">Chapter 11</a> starts the
+  upgrade with the old lock in place.
+</p>
 <figure class="code-example" id="ch10-ex01-source-tree">
   <figcaption>
-    Historical Meridian source tree &mdash; manifest, README, and all three primitives.
-    <code>plugin.json</code> is generated, not authored here.
+    The original Meridian source layout. The worked example reuses these three primitives.
     <span class="apm-version">apm v0.23.1 snapshot</span>
   </figcaption>
   <pre><code class="language-text">meridian-standards/
@@ -207,96 +109,41 @@
         └── secure-payment-review/
             └── SKILL.md                          # PCI / payment-review skill</code></pre>
 </figure>
-
 <p>
-  Keep Meridian's primitives under <code>.apm/&lt;type&gt;/</code>; do not mix in extra root
-  directories expecting APM to union every possible layout. <a href="#ch10-source-authority">Source
-  authority</a> determines which files count. In this APM layout, <strong>commands are authored as
-  prompts</strong>: <code>.apm/prompts/*.prompt.md</code>, not a new <code>.apm/commands/</code>
-  directory
-  (<a href="https://microsoft.github.io/apm/producer/author-primitives/" rel="noreferrer">author
-  primitives</a>).
+  Write the prompt in <code>.apm/prompts/</code>. Don't move a generated Claude command
+  or Cursor rule back into the package as a second source. APM can render the prompt
+  as a command and translate the instruction's file pattern for each target
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/producer/write-primitives.md" rel="noreferrer">Write primitives</a>;
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">target matrix</a>).
+  The README should tell a consumer which release to pin, what they should see after
+  installation, who owns changes and how to report a bad rule.
 </p>
 
-<h3>The producer manifest: identity + distribution intent</h3>
-<p>
-  A consumer manifest answers &ldquo;what does <em>my</em> repo need?&rdquo; A producer manifest also
-  answers &ldquo;<em>who</em> is this package, where does it come from, and what is it for?&rdquo; so
-  other people can evaluate and discover it. It is the <em>same</em> <code>apm.yml</code> schema you
-  wrote in <a href="the-manifest-apm-yml.html">Chapter 4</a> &mdash; producers simply fill in the
-  optional distribution fields a private consumer manifest can leave out. Keep the original
-  Meridian manifest visible: its <em>omitted</em> dependency mapping explains its output mode.
-</p>
-
-<!-- Example ch10-ex02-manifest-history: Historical/apm.yml values and original annotated
-     0.23.1 snapshot. Current routing separately observed by meridian-install,
-     meridian-preview, meridian-pack-routing; this input still has no dependencies mapping. -->
-<figure class="code-example" id="ch10-ex02-manifest-history">
-  <figcaption>
-    Historical <code>backend/examples/ch10/meridian-standards/apm.yml</code>, without
-    <code>dependencies</code>. Original verification: fresh init template and generated plugin
-    metadata. This is <em>not</em> the new local-bundle manifest.
-    <span class="apm-version">apm v0.23.1 snapshot</span>
-  </figcaption>
-  <pre><code class="language-yaml">name: meridian-standards          # REQUIRED — package identity (its slug when others depend on it)
-version: 1.0.0                    # REQUIRED — semver
+<details>
+  <summary>Why did the original package produce no ZIP? Compare the two files.</summary>
+  <figure class="code-example" id="ch10-ex02-manifest-history">
+    <figcaption>
+      Original <code>backend/examples/ch10/meridian-standards/apm.yml</code>, abridged
+      to the values. Notice the absence of <code>dependencies</code>.
+      <span class="apm-version">apm v0.23.1 snapshot</span>
+    </figcaption>
+    <pre><code class="language-yaml">name: meridian-standards
+version: 1.0.0
 description: Shared Meridian engineering instructions, prompts, and review skills.
-author: Meridian Platform Engineering   # string -> { name: "…" } in the generated plugin.json
-license: MIT                      # SPDX id — recorded in the lockfile &amp; SBOM (omitting it -> NOASSERTION)
+author: Meridian Platform Engineering
+license: MIT
 repository: https://github.com/meridian-finance/meridian-standards
 keywords: [meridian, checkout, fintech, ai-agents]
-type: hybrid                      # REAL enum, but RESERVED/INERT at v0.23.1 — changes no behaviour today
-targets:                          # incl. copilot/claude -> routes `apm pack` to plugin.json mode
-  - copilot
-  - claude
-  - cursor
-includes: auto                    # consent to publish everything under .apm/ (the `apm init` default)</code></pre>
-</figure>
-
-<p>
-  In 0.31.0, <code>name</code> and <code>version</code> remain the required identity fields.
-  <code>description</code>, <code>author</code>, <code>license</code>, <code>repository</code>, and
-  <code>keywords</code> are optional distribution metadata. A string author becomes a
-  <code>{ "name": &hellip; }</code> object in generated plugin metadata; repository and keywords
-  also survive synthesis. These fields help consumers review ownership and reuse terms; a repository
-  URL is not publisher authentication, and the producer's MIT license does not license every
-  dependency. <code>targets</code> names the supported destinations; it is not decorative metadata
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/manifest-schema.md" rel="noreferrer">0.31.0 manifest reference</a>).
-</p>
-
-<!-- Boundary evidence: reserved-type-install / reserved-type-pack (0.31.0);
-     HYBRID layout is documented separately in the pinned package-types reference. -->
-<aside class="callout callout-info">
-  <h3>HYBRID layout is not the <code>type: hybrid</code> switch</h3>
-  <p>
-    A root <code>SKILL.md</code> alongside <code>apm.yml</code> is a supported <strong>HYBRID
-    layout</strong>, with separate human-facing and runtime descriptions. That does not activate the
-    manifest's <code>type</code> key. The 0.31.0 reference still reserves that field; changing
-    Meridian's value to <code>prompts</code> in a control did not suppress its instruction or skill.
-    Keep <code>type: hybrid</code> as metadata, not a content filter or permission to bypass a
-    distribution format's restrictions
-    (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/package-types.md" rel="noreferrer">layouts</a>;
-    <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/manifest-schema.md" rel="noreferrer">reserved field</a>).
-  </p>
-</aside>
-
-<p>
-  The metadata is not decorative: it becomes the package's identity card on the other end. When you do
-  not author a <code>plugin.json</code> yourself, <code>apm pack</code> synthesises one from
-  <code>apm.yml</code> &mdash; so <code>apm.yml</code> stays the single source of truth
-  (<a href="https://microsoft.github.io/apm/producer/pack-a-bundle/" rel="noreferrer">pack a
-  bundle</a>):
-</p>
-
-<!-- Example ch10-ex03-plugin-json-history: Historical/plugin.json.generated, unchanged
-     0.23.1 snapshot. meridian-pack-routing produced JSON-equivalent metadata on 0.31.0. -->
-<figure class="code-example" id="ch10-ex03-plugin-json-history">
-  <figcaption>
-    Historical <code>plugin.json.generated</code>, mapped from the original manifest;
-    <code>type</code> is absent. The 0.31.0 routing probe produced equivalent JSON metadata.
-    <span class="apm-version">apm v0.23.1 snapshot</span>
-  </figcaption>
-  <pre><code class="language-json">{
+type: hybrid
+targets: [copilot, claude, cursor]
+includes: auto</code></pre>
+  </figure>
+  <figure class="code-example" id="ch10-ex03-plugin-json-history">
+    <figcaption>
+      Original generated metadata. The 1.0.0 control below produced the same JSON values.
+      <span class="apm-version">apm v0.23.1 snapshot</span>
+    </figcaption>
+    <pre><code class="language-json">{
   "name": "meridian-standards",
   "version": "1.0.0",
   "description": "Shared Meridian engineering instructions, prompts, and review skills.",
@@ -305,159 +152,75 @@ includes: auto                    # consent to publish everything under .apm/ (t
   "repository": "https://github.com/meridian-finance/meridian-standards",
   "keywords": ["meridian", "checkout", "fintech", "ai-agents"]
 }</code></pre>
-</figure>
+  </figure>
+  <p>
+    The author becomes an object. The repository and license tell you where to look and what
+    terms the author declares. They don't authenticate the author or relicense dependencies.
+    <code>type: hybrid</code> isn't a request to build two artifacts.
+  </p>
+</details>
 
-<h3 id="ch10-pack-routing"><code>apm pack</code> &mdash; declaration decides the output</h3>
+<h3 id="ch10-pack-routing">Ask for a bundle in the manifest</h3>
 <p>
-  Packing turns reviewed context into a handoff artifact. First ask <em>which output your manifest
-  requests</em>, then inspect its contents. In 0.31.0 these output branches can coexist; a successful
-  command is not, by itself, proof that an archive was created
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/pack.md" rel="noreferrer">pack routing</a>).
+  Try the original package first. If you ask for an archive and the command succeeds,
+  surely there's a ZIP somewhere?
 </p>
-
-<table>
-  <caption>
-    Manifest-driven outputs; the default bundle format remains Claude-compatible.
-    <span class="apm-version">apm 0.31.0</span>
-  </caption>
-  <thead>
-    <tr>
-      <th scope="col">If <code>apm.yml</code> contains&hellip;</th>
-      <th scope="col"><code>apm pack</code> writes&hellip;</th>
-      <th scope="col">Where</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>a <code>dependencies</code> mapping, including <code>{}</code></td>
-      <td>a <strong>bundle</strong> (plugin.json + primitive dirs + embedded lockfile)</td>
-      <td><code>build/&lt;name&gt;-&lt;version&gt;/</code>; <code>--archive -o dist</code> selects a ZIP in <code>dist/</code></td>
-    </tr>
-    <tr>
-      <td>a <code>marketplace:</code> block</td>
-      <td>configured <strong>marketplace catalog</strong> artifact(s)</td>
-      <td>profile defaults or <code>marketplace.outputs</code> paths</td>
-    </tr>
-    <tr>
-      <td><code>targets:</code> including <code>claude</code> or <code>copilot</code></td>
-      <td>ecosystem <strong>plugin.json</strong> manifests, alongside other applicable outputs</td>
-      <td>in-tree: <code>.github/plugin/</code>, <code>.claude-plugin/</code></td>
-    </tr>
-    <tr>
-      <td>none of the above</td>
-      <td><strong>&ldquo;Nothing to pack&rdquo;</strong></td>
-      <td>exit <code>1</code></td>
-    </tr>
-  </tbody>
-</table>
-
-<p>
-  The <a href="#ch10-ex02-manifest-history">original Meridian manifest</a> still has targets but
-  <strong>no <code>dependencies</code> mapping</strong>, so it writes only in-tree plugin manifests.
-  Omission and <code>dependencies: null</code> do not trigger bundling. The dry-run below previews
-  that manifest-only route without changing project files:
-</p>
-
-<!-- Example ch10-ex04-manifest-only-pack: Historical copied to scratch.
-     producer probes meridian-install, meridian-preview, meridian-pack-routing: all exit 0,
-     offline, 0.31.0. Preview preserved hashes/mtimes; archive invocation created no ZIP. -->
 <figure class="code-example" id="ch10-ex04-manifest-only-pack">
   <figcaption>
-    Current commands on the unchanged historical package. All returned <code>0</code> offline;
-    the last command wrote two plugin manifests, <em>not</em> a ZIP.
-    <span class="apm-version">apm 0.31.0</span>
+    In a disposable copy of <code>backend/examples/ch10/meridian-standards</code>,
+    compare the preview with the files actually written.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-powershell"># In a disposable copy of backend/examples/ch10/meridian-standards:
-&amp; $Apm install
+  <pre><code class="language-powershell">&amp; $Apm install
 &amp; $Apm pack --dry-run --verbose
 &amp; $Apm pack --archive -o dist --verbose
-# Outputs: .github/plugin/plugin.json and .claude-plugin/plugin.json.
-# No archive in dist; Cursor does not get an ecosystem plugin.json.</code></pre>
+&amp; $Apm audit --ci</code></pre>
 </figure>
-
-<!-- Routing boundary: local-bundle-archive=0; pack-local-dependency-rejected=1. -->
-<aside class="callout callout-warn">
-  <h3>An empty dependency closure is not a local-path dependency</h3>
-  <p>
-    The separate <a href="#ch10-ex13-local-bundle">local-bundle fixture</a> explicitly declares
-    <code>dependencies: {}</code>. It contains only Meridian-owned primitives, yet produces a real
-    directory and ZIP without fetching anything. Runtime <em>local-path dependencies</em> are a
-    different case: pack still rejects them with exit <code>1</code>. Remote dependencies are not a
-    prerequisite for every bundle; an empty mapping is enough to select the bundle route.
-  </p>
-</aside>
-
-<h3 id="ch10-source-authority">Publication authority: local source versus attested dependencies</h3>
 <p>
-  <a href="the-manifest-apm-yml.html">Chapter 4</a>'s declaration principle applies at publication,
-  too: a directory's existence does not automatically authorize shipping it. For local plugin
-  packing, <code>.apm/</code> selects Meridian's source layout; an explicit <code>includes</code>
-  list is exhaustive. This is <strong>not the same operation as install discovery</strong>
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/producer/pack-a-bundle.md" rel="noreferrer">pack source selection</a>).
+  All four commands exited 0. We got <code>.github/plugin/plugin.json</code> and
+  <code>.claude-plugin/plugin.json</code>. No ZIP. <code>--archive</code> changes
+  how a bundle is written, not whether one is requested.
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/pack.md" rel="noreferrer">The pack reference</a>
+  separates three decisions:
 </p>
-
-<!-- Selection evidence: local-source-authority, pack-includes-exhaustive, pack-includes-missing;
-     core-probes/ch4-includes-not-install-filter. Inputs l, il, ix remain in producer materialized/.
-     Plugin declarations: ProducerFixtures/marketplace/plugins/review/plugin.json and
-     core probes ch3-plugin-legacy-declarations / ch3-plugin-empty-declaration. -->
 <table>
-  <caption>Same declaration, different operation. <span class="apm-version">apm 0.31.0</span></caption>
-  <thead>
-    <tr><th scope="col">Input</th><th scope="col">Observed boundary</th></tr>
-  </thead>
+  <caption>What the producer declares and what to look for after packing.</caption>
+  <thead><tr><th scope="col">Declaration</th><th scope="col">Output to verify</th></tr></thead>
   <tbody>
-    <tr>
-      <td><code>.apm/</code> plus root <code>skills/</code>, with <code>includes: auto</code></td>
-      <td>Local pack selected <code>.apm/</code>; the extra root skill was omitted with a warning.</td>
-    </tr>
-    <tr>
-      <td><code>includes: [skills/unlisted]</code></td>
-      <td>Pack shipped only that explicitly listed root skill, not the unlisted .apm primitives.
-        A missing listed path failed before writes.</td>
-    </tr>
-    <tr>
-      <td>An includes list naming only one instruction, followed by <code>apm install</code></td>
-      <td>The unlisted instruction still installed. Includes is advisory for install, not a discovery allowlist.</td>
-    </tr>
+    <tr><td>A <code>dependencies:</code> mapping, even <code>{}</code></td>
+      <td>A bundle directory or archive. Omitted or null doesn't request one.</td></tr>
+    <tr><td>A <code>marketplace:</code> block</td>
+      <td>The selected catalog files. You can also request a bundle in the same manifest.</td></tr>
+    <tr><td>Relevant <code>targets:</code>, such as Copilot and Claude here</td>
+      <td>Target-specific plugin metadata. Check the selected format and any existing files
+        before assuming a manifest was regenerated.</td></tr>
   </tbody>
 </table>
-<p>
-  Intake also respects declarations: an eligible APM manifest, backed by <code>.apm/</code> or
-  APM/MCP dependencies, takes precedence over a co-located plugin marker. Metadata-only
-  <code>apm.yml</code> does not automatically override a plugin; root skills and collections remain
-  distinct supported layouts. For a plugin, <code>"skills": ["./skills/review"]</code> declares the
-  complete skill set, <code>"skills": []</code> means none, and omission permits conventional
-  discovery. Extra undeclared directories cannot expand an explicit list
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/package-types.md" rel="noreferrer">package and component authority</a>).
-</p>
-<p>
-  <strong>Your own source and someone else's dependency have different authority.</strong> A local
-  prompt edited after install was packed with its new source content, not the older deployed copy.
-  Dependency input, by contrast, is limited to the lock's <code>deployed_files</code>. For files
-  selected for export, a missing file or a mismatch against recorded
-  <code>deployed_file_hashes</code> fails packing; extra or edited cache content cannot become the
-  publishing source. Older locks may lack recorded hashes;
-  compatibility with those locks is not retroactive attestation of every file
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/producer/pack-a-bundle.md" rel="noreferrer">dependency attestation</a>).
-  Install and audit before packing as a validation habit, not because every local file is read from
-  the last deployment.
-</p>
-<p>
-  Author-only tooling belongs in <code>devDependencies</code>. It can be installed for the producer
-  without becoming part of the consumer's bundle:
-</p>
 
-<!-- Example ch10-ex05-dev-only: ProducerFixtures/dev-only/apm.yml (complete manifest below)
-     and its tool/ source. fixture-dev-install, fixture-dev-audit, fixture-dev-pack: exit 0.
-     Evidence assertion dev-content-excluded; the installed dev-only skill is absent from the bundle. -->
+<h3 id="ch10-source-authority">Which bytes are you about to publish?</h3>
+<p>
+  For your own primitives the default bundle reads <em>source</em>. With
+  <code>includes: auto</code>, <code>.apm/</code> takes precedence over root conventions.
+  One exception matters when you move files: root <code>skills/</code> can still supply
+  skills if <code>.apm/skills/</code> has none. An explicit <code>includes:</code> list
+  is exhaustive for plugin packing. A missing or unpackable entry is an error. Review
+  the actual inventory, especially if your checkout also holds drafts.
+</p>
+<p>
+  For installed dependencies the input is different: <strong>deployed files recorded in
+  the lock</strong>, checked against their recorded hashes, not an arbitrary copy from
+  <code>apm_modules/</code>. A whole native plugin doesn't get nested inside the bundle;
+  the consumer that needs it declares it separately. Don't assume a dependency's MCP or
+  hook configuration was merged either. Inspect any packaged scripts and their helpers
+  before handing the result to a team
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/pack.md#output-format" rel="noreferrer">bundle inputs</a>).
+</p>
 <figure class="code-example" id="ch10-ex05-dev-only">
   <figcaption>
-    <code>dev-only/apm.yml</code> and its pack commands: local author tooling installs but does not
-    ship. Use the whole fixture, including <code>tool/</code>. Offline, observed exits <code>0</code>.
-    <span class="apm-version">apm 0.31.0</span>
+    In <code>dev-only</code>, separate a skill you ship from a tool you use while writing it.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-yaml"># Installed author tooling is not part of the published dependency closure.
-name: dev-boundary
+  <pre><code class="language-yaml">name: dev-boundary
 version: 1.0.0
 description: A producer's development tooling must not ship.
 license: MIT
@@ -467,115 +230,67 @@ devDependencies:
   apm:
     - path: ./tool
 includes: auto</code></pre>
-  <pre><code class="language-powershell"># In the disposable dev-only fixture:
-&amp; $Apm install
+  <pre><code class="language-powershell">&amp; $Apm install
+&amp; $Apm audit --ci
 &amp; $Apm pack</code></pre>
 </figure>
-
-<h3 id="ch10-formats">Scaffold deliberately; do not confuse the two plugin families</h3>
 <p>
-  The <a href="#ch10-distribution-contract">distribution contract</a> is a choice, not a filename
-  heuristic. <code>apm plugin init</code> without a format flag still creates <code>apm.yml</code>
-  plus a Claude-compatible root <code>plugin.json</code>. Strict Agent Plugins 1.0 is opt-in and also
-  creates <code>mcp.json</code>, with pinned schema URLs. Both scaffolds start at version
-  <code>0.1.0</code>, include empty runtime/dev dependency sections, and create neither a skill nor a
-  lockfile
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/plugin.md" rel="noreferrer">plugin scaffolding</a>).
+  Open <code>build/dev-boundary-1.0.0/</code>. The payload includes
+  <code>skills/ship/SKILL.md</code>, not the installed <code>dev-only</code> skill.
+  Don't judge that by searching for the word &ldquo;dev&rdquo; in the embedded metadata.
+  If you move a runtime dependency to author tooling, check the inventory again after
+  pruning: <a href="https://github.com/microsoft/apm/blob/v1.0.0/CHANGELOG.md" rel="noreferrer">0.39.4 fixed that transition</a>.
 </p>
 
-<!-- Example ch10-ex06-plugin-init: init-legacy-plugin and init-portable-plugin, each exit 0
-     in a DIFFERENT empty directory; generated scaffolds in producer-probes/materialized/initial/. -->
+<h3 id="ch10-formats">Scaffold the format your consumer can use</h3>
+<p>
+  For an ordinary APM project, <code>apm init</code> is still the starting point.
+  For a plugin, the old <code>apm init --plugin</code> is gone. So is
+  <code>apm init --marketplace</code>. Since 0.37 the two old forms exit 2 and
+  point you to their replacements. Check your release scripts as well as your README.
+</p>
 <figure class="code-example" id="ch10-ex06-plugin-init">
   <figcaption>
-    Two alternative scaffolds, not a migration of Meridian. Run each in a different empty scratch
-    directory. Offline, observed exits <code>0</code>. <span class="apm-version">apm 0.31.0</span>
+    Alternatives, not consecutive steps. Start each in a different empty directory.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-powershell"># In one empty directory: the Claude-compatible default.
-&amp; $Apm plugin init --yes --target copilot
+  <pre><code class="language-powershell"># Claude-compatible default
+&amp; $Apm plugin init --yes --target copilot --name review-kit
 
-# In a DIFFERENT empty directory: strict Agent Plugins 1.0.
-&amp; $Apm plugin init --yes --target copilot --format agent-plugin</code></pre>
+# Agent Plugins v1
+&amp; $Apm plugin init --yes --target copilot --format agent-plugin --name review-kit</code></pre>
 </figure>
-
-<!-- Format evidence: local-bundle-directory, portable-default-alias, portable-pack;
-     legacy pack/restore inventory limits are mapped in the pitfalls slot. -->
-<table>
-  <caption>Output formats are not interchangeable. <span class="apm-version">apm 0.31.0</span></caption>
-  <thead>
-    <tr><th scope="col">Pack format</th><th scope="col">Use and boundary</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Default Claude-compatible; <code>plugin</code> is a compatibility alias</td>
-      <td>Preserves Meridian's instructions, prompt/command, and skill. The worked example uses this family.</td>
-    </tr>
-    <tr>
-      <td><code>agent-plugin</code></td>
-      <td>Strict Agent Plugins 1.0: skills and MCP, with a pinned schema. Native Copilot registration
-        is distinct from loose-file deployment and from runtime loading.</td>
-    </tr>
-    <tr>
-      <td><code>apm</code></td>
-      <td>Legacy tooling format, not the default plugin-bundle install contract. Check the actual
-        workflow's pack/restore support and inventory before choosing it.</td>
-    </tr>
-  </tbody>
-</table>
 <p>
-  The skill-only <code>portable-plugin</code> fixture demonstrates strict output without changing
-  Meridian. Its bundle has root <code>plugin.json</code> with
-  <code>$schema: https://agent-plugins.org/schemas/1.0.0/plugin.schema.json</code>,
-  <code>mcp.json</code> even with no servers, <code>skills/review/SKILL.md</code>, and an embedded
-  lock recording <code>pack.format: agent-plugin</code>. APM 0.31.0, Agent Plugins 1.0.0, and
-  <a href="the-landscape-and-whats-next.html">OpenAPM's draft specification</a> are separate version
-  domains, not equivalent claims of support
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/pack.md" rel="noreferrer">format contract</a>).
+  Both wrote <code>apm.yml</code> and <code>plugin.json</code> at version
+  <code>0.1.0</code> in this rehearsal. Only the second wrote <code>mcp.json</code>.
+  Both left the license commented out. Choose the terms before releasing. Notice that
+  the <em>target</em> was identical; it didn't select the <em>format</em>
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/plugin.md" rel="noreferrer">plugin init</a>).
 </p>
-
-<!-- Example ch10-ex07-agent-plugin-pack: ProducerFixtures/portable-plugin, root skills/review.
-     portable-lock and portable-pack: exit 0; exact strict pack includes verbose.
-     Its empty-source-graph audit is NOT evidence about the native consumer. -->
 <figure class="code-example" id="ch10-ex07-agent-plugin-pack">
   <figcaption>
-    Strict output from the separate <code>portable-plugin</code> fixture. Offline, observed exits
-    <code>0</code>; this tests packing, not consumer audit or harness loading.
-    <span class="apm-version">apm 0.31.0</span>
+    Use the separate <code>portable-plugin</code> sample, with one root
+    <code>skills/review/SKILL.md</code>. No server or executable is needed.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-powershell"># In a disposable copy of portable-plugin:
-&amp; $Apm lock
-&amp; $Apm pack --format agent-plugin --verbose
-# Output: build/portable-review-1.0.0/</code></pre>
+  <pre><code class="language-powershell">&amp; $Apm install
+&amp; $Apm audit --ci
+&amp; $Apm pack --format agent-plugin --verbose</code></pre>
 </figure>
-
-<!-- Boundary evidence: meridian-portable-rejected, exit 1, no writes/mtime changes. -->
-<aside class="callout callout-warn">
-  <h3>Keep Meridian Claude-compatible</h3>
-  <p>
-    On the local Meridian bundle, <code>apm pack --format agent-plugin -o rejected</code> exited
-    <code>1</code> before writes: <samp>Cannot pack Agent Plugin: non-portable primitives would be
-    discarded (commands, instructions).</samp> Agents, hooks, extensions, and LSP are also outside
-    this strict output contract. Do not delete Meridian's instructions and prompt just to make a
-    different format accept it.
-  </p>
-</aside>
-
 <p>
-  To test native registration, copy the <em>unchanged generated</em>
-  <code>build/portable-review-1.0.0/</code> directory to <code>pkg/</code> in a separate consumer,
-  then declare it. The imperative <code>install &lt;bundle&gt;</code> route rejects this native
-  package; it needs a dependency row
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/consumer/copilot-agent-plugins.md" rel="noreferrer">native Copilot intake</a>).
+  The directory <code>build/portable-review-1.0.0</code> contains the skill, a root
+  <code>plugin.json</code> identifying the Agent Plugins schema, <code>mcp.json</code>
+  and the embedded lock. Try that format with Meridian's three primitives instead:
+  APM refuses to drop the commands and instructions (exit 1). Keep the default
+  Claude-compatible format for Meridian. Confusingly, <code>--format plugin</code>
+  is an alias for that default, <em>not</em> for <code>agent-plugin</code>
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/producer/build-a-plugin.mdx" rel="noreferrer">Build a plugin</a>).
 </p>
-
-<!-- Example ch10-ex08-native-registration: producer materialized/n/apm.yml, copied generated
-     strict bundle in pkg/. native-bundle-declared-install=0; native-bundle-audit=1.
-     native-bundle-imperative-rejected=1. Core control ch3-portable-metadata-audit also=1.
-     Runtime loading SKIPPED-needs-network: no configured Copilot CLI session was run. -->
 <figure class="code-example" id="ch10-ex08-native-registration">
   <figcaption>
-    Native consumer manifest and diagnostic commands: registration succeeds, but CI audit has a
-    known failure. Offline observations, not an audit-clean recipe.
-    <span class="apm-version">apm 0.31.0</span>
+    In a fresh consumer, copy the generated directory's contents into <code>pkg/</code>.
+    Declare the directory rather than asking APM to scatter its skills.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
   <pre><code class="language-yaml">name: native-consumer
 version: 1.0.0
@@ -583,63 +298,59 @@ targets: [copilot]
 dependencies:
   apm:
     - path: ./pkg</code></pre>
-  <pre><code class="language-powershell"># In the separate native consumer, with the generated bundle at ./pkg:
-&amp; $Apm install      # observed exit 0: whole-plugin Copilot registration
-&amp; $Apm audit --ci   # observed exit 1: native canonical-IR replay failure</code></pre>
+  <pre><code class="language-powershell">&amp; $Apm install --target copilot
+&amp; $Apm audit --ci
+&amp; $Apm install --frozen</code></pre>
 </figure>
 <p>
-  Registration wrote APM's Copilot marketplace/settings, not a loose duplicate skill, and did not
-  locate or launch Copilot. Audit reported <samp>Native Agent Plugin canonical IR is missing</samp>;
-  a separate source control with a legitimate metadata-only manifest removed the additional
-  consistency complaint, not that replay failure. This is a real 0.31.0 limitation,
-  <strong>not a network skip</strong> and not evidence that registration is unsupported. Do not add
-  unattested files, edit the packed lock, or disable drift to hide it.
-  Actual loading requires <strong>Copilot CLI &gt;=1.0.81</strong> and is
-  <code>SKIPPED-needs-network</code> here because no configured harness/runtime session was run.
+  Look in <code>.agents/plugins/portable-review/</code>, not <code>.agents/skills/</code>.
+  Copilot's <code>.github/copilot/settings.json</code> names a local marketplace and
+  enables the plugin. The dependency's <code>native_plugin</code> record holds its root
+  and fingerprint; the empty loose <code>deployments</code> list doesn't mean nothing
+  installed. The 0.31.0 rehearsal registered the plugin but failed to replay it in CI.
+  This time registration, audit and frozen restore all exited 0.
 </p>
+<aside class="callout callout-warn">
+  <h3>Registration is not permission to run</h3>
+  <p>
+    This was a skill with empty server configuration. Don't extrapolate to a plugin
+    carrying a process. APM can deploy a Claude-format dependency with
+    <code>.claude-plugin/plugin.json</code> whole, too. A default packed bundle
+    with only a root Claude-compatible manifest takes the loose project route.
+    For a whole plugin with executables, review the entire fingerprint, including
+    hooks, servers and binaries. Don't assume all projects require approval by
+    default: <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/approve-executables.mdx" rel="noreferrer">turn on the executable gate</a>
+    before testing what it withholds. A parked plugin may give you exit 0 without
+    registration. A binary can need separate consent. A changed approval belongs in
+    <a href="security-by-default.html">Chapter 8</a>'s review, not in an automatic retry.
+  </p>
+  <p>
+    APM didn't launch Copilot or Claude. The
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/install-plugins.md" rel="noreferrer">native plugin guide</a>
+    documents folder trust and loading gaps, including non-interactive Claude sessions
+    and Copilot CLI 1.0.106. Test your actual client separately.
+  </p>
+</aside>
 
-<h3 id="ch10-catalog-gates">Catalog generation and release checking are different operations</h3>
-<p>
-  A <strong>marketplace is a curated discovery index</strong>, commonly hosted in Git, not the REST
-  package server. Use it when teams need to find several approved packages; one shared package can
-  simply use a Git ref. <code>apm marketplace init</code> scaffolds the index declaration;
-  <code>apm pack</code> generates its catalog. Consumers register a reachable Git-hosted catalog
-  through <code>apm marketplace add</code>
-  (<a href="https://microsoft.github.io/apm/producer/publish-to-a-marketplace/" rel="noreferrer">marketplace producer flow</a>).
-</p>
-
-<!-- Example ch10-ex09-marketplace-init: init-marketplace, exit 0, offline, 0.31.0.
-     Generates an example remote package declaration; neither resolves nor publishes it.
-     This scaffold is separate from the contained-local marketplace fixture below. -->
+<h3 id="ch10-catalog-gates">Check the index separately from the package</h3>
 <figure class="code-example" id="ch10-ex09-marketplace-init">
   <figcaption>
-    Scaffold discovery metadata in an empty scratch directory. Offline, exit <code>0</code>;
-    the generated example source is a placeholder, not a published Meridian package.
-    <span class="apm-version">apm 0.31.0</span>
+    Start a catalog declaration in an empty directory. Stop before resolving any placeholders.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-powershell"># Author an index declaration; do not resolve or publish its placeholder.
-&amp; $Apm marketplace init --name meridian-marketplace --owner meridian-finance</code></pre>
+  <pre><code class="language-powershell">&amp; $Apm marketplace init --name meridian-marketplace --owner meridian-finance</code></pre>
 </figure>
 <p>
-  A release check answers a different question: <em>does the reviewed catalog match what these
-  declarations and available metadata would generate?</em> The <code>marketplace</code> fixture
-  makes that question network-independent by keeping its single plugin under
-  <code>plugins/review/</code>. Its plugin manifest explicitly declares only
-  <code>skills/review</code>.
+  This writes a <code>marketplace:</code> block, not a published service. To see what
+  the release check actually compares, use the separate <code>marketplace</code>
+  sample. It has a real local package under <code>plugins/review/</code>.
 </p>
-
-<!-- Example ch10-ex10-marketplace-gates: ProducerFixtures/marketplace/apm.yml, plugins/review/,
-     and genuine catalog/marketplace.json. fixture-marketplace-pack / fixture-marketplace-check=0.
-     Negative/read-only evidence: marketplace-drift-readonly=4, mixed-override-readonly=4,
-     mixed-readonly-clean=0, mixed-readonly-missing-bundle=0; hashes and mtimes unchanged. -->
 <figure class="code-example" id="ch10-ex10-marketplace-gates">
   <figcaption>
-    Complete <code>marketplace/apm.yml</code> and two distinct operations: generate with complete
-    local metadata, then check without rewriting. Both returned <code>0</code> offline.
-    <span class="apm-version">apm 0.31.0</span>
+    Generate the local catalog, compare it without writing, then ask about commit evidence.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-yaml"># The package source is contained in this fixture.
-name: book-marketplace
+  <pre><code class="language-yaml">name: book-marketplace
 version: 1.0.0
 description: A minimal reviewed package index.
 targets: [copilot]
@@ -654,260 +365,147 @@ marketplace:
       source: ./plugins/review
       description: A minimal review skill.
       version: 1.0.0</code></pre>
-  <pre><code class="language-powershell"># In the disposable marketplace fixture:
-&amp; $Apm pack --offline --strict-metadata
-&amp; $Apm pack --offline --check-clean</code></pre>
+  <pre><code class="language-powershell">&amp; $Apm pack --offline --strict-metadata
+&amp; $Apm pack --offline --check-clean
+&amp; $Apm pack --offline --strict-lock --json</code></pre>
 </figure>
 <p>
-  <code>--check-clean</code> is <strong>read-only for project files, including modification
-  times</strong>. A changed catalog returned <code>4</code> and was not repaired. A missing effective
-  output path also returned <code>4</code>; an override such as
-  <code>--marketplace-path claude=alternate/marketplace.json</code> changes what is compared, not
-  permission to create it. Use <code>catalog/marketplace.json</code> for the output path: the tested
-  parser rejected a leading <code>./</code> there as traversal
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/pack.md" rel="noreferrer">release gates and effective paths</a>).
+  All three passed. Edit the catalog name in the generated JSON and repeat only
+  <code>--check-clean</code>. Exit 4, and the edit stays put. The comparison tells you
+  whether the index matches its declaration, not whether a ZIP exists.
+  <code>--strict-lock</code> checks remote Git commits against a matching lock row.
+  Local entries can be <em>not verified</em> and still pass. Unlike the clean check,
+  that option alone does not make packing read-only.
 </p>
-
-<!-- Example ch10-ex11-metadata-gates: ProducerFixtures/metadata-offline/apm.yml.
-     Pinned public catalog source fb2851683be0e0e7711421d518bd8dba23b0b1f6, no obtained metadata.
-     metadata-offline-preview=0, metadata-offline-strict=5, metadata-offline-clean=4,
-     metadata-strict-clean=5. No network request; gates preserve project hashes/mtimes. -->
 <table id="ch10-ex11-metadata-gates">
   <caption>
-    Run in a disposable <code>metadata-offline</code> fixture with an initially empty isolated
-    metadata cache. Its pinned public source has no obtained metadata: offline does not mean
-    certifiable. <span class="apm-version">apm 0.31.0</span>
+    In <code>metadata-offline</code> with no lock and a fresh cache, the remote entry
+    pins a commit but lacks fetched metadata. <span class="apm-version">apm v1.0.0</span>
   </caption>
-  <thead>
-    <tr><th scope="col">Command</th><th scope="col">Exit</th><th scope="col">Meaning</th></tr>
-  </thead>
+  <thead><tr><th scope="col">PowerShell</th><th scope="col">Exit</th><th scope="col">What you learned</th></tr></thead>
   <tbody>
-    <tr>
-      <td><code>&amp; $Apm pack --offline --dry-run --json</code></td>
-      <td><code>0</code></td>
-      <td>Preview can proceed with <code>certifiable: false</code>, status <code>offline</code>.</td>
-    </tr>
-    <tr>
-      <td><code>&amp; $Apm pack --offline --strict-metadata --json</code></td>
-      <td><code>5</code></td>
-      <td><code>metadata_incomplete</code>; no output writes.</td>
-    </tr>
-    <tr>
-      <td><code>&amp; $Apm pack --offline --check-clean --json</code></td>
-      <td><code>4</code></td>
-      <td><code>marketplace_metadata_uncertifiable</code>, not a clean catalog.</td>
-    </tr>
-    <tr>
-      <td><code>&amp; $Apm pack --offline --strict-metadata --check-clean --json</code></td>
-      <td><code>5</code></td>
-      <td>Strict metadata fails first; combining the gates does not turn this into exit 4.</td>
-    </tr>
+    <tr><td><code>&amp; $Apm pack --offline --dry-run --json</code></td><td>0</td>
+      <td>Preview only: <code>certifiable: false</code>, status <code>offline</code>.</td></tr>
+    <tr><td><code>&amp; $Apm pack --offline --strict-metadata --json</code></td><td>5</td>
+      <td><code>metadata_incomplete</code>.</td></tr>
+    <tr><td><code>&amp; $Apm pack --offline --check-clean --json</code></td><td>4</td>
+      <td><code>marketplace_metadata_uncertifiable</code>. Here 4 doesn't mean somebody edited the file.</td></tr>
+    <tr><td><code>&amp; $Apm pack --offline --strict-metadata --check-clean --json</code></td><td>5</td>
+      <td>Missing metadata stops the combined check first.</td></tr>
+    <tr><td><code>&amp; $Apm pack --offline --strict-lock --json</code></td><td>6</td>
+      <td><code>lock_commit_unverified</code>. No lock row against which to compare the Git commit.</td></tr>
   </tbody>
 </table>
-<aside class="callout callout-warn">
-  <h3>A clean catalog is not a verified bundle</h3>
+<p>
+  On the consumer side, a project's <code>marketplaces:</code> map (plural) names
+  catalogs to read. A dependency can't add a catalog to your project. Registering
+  one doesn't approve its packages. Review the catalog origin <em>and</em> the
+  selected source and ref. Local catalogs lock content, not a Git commit. For Git,
+  a previous pin can survive even without a project lock: APM also remembers
+  marketplace version-to-ref decisions under <code>APM_HOME</code>.
+</p>
+<p>
+  Since 0.39.1, a tag and the commit it demonstrably points to can count as the same
+  selection. If APM cannot verify that equivalence, or the catalog really moved a
+  published version, stop and check with the producer. Don't erase the pin or accept
+  every changed ref to unblock CI. An intentional change needs a reviewed update
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/installing-from-marketplaces.md" rel="noreferrer">marketplace locks and trust</a>;
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/pack.md#lockfile-commit-check" rel="noreferrer">catalog commit checks</a>).
+</p>
+
+<details>
+  <summary>What if your organization has a package registry?</summary>
   <p>
-    In a project requesting both bundle and marketplace output, <code>--check-clean</code> suppressed
-    normal writes even with <code>--force --archive</code>. Deleting that project's ZIP still left
-    the clean catalog check at exit <code>0</code>: it neither rebuilt nor certified the bundle.
-    Use the <a href="#ch10-ex14-zip-consumer">actual archive-to-consumer test</a> for that boundary,
-    not a marketplace comparison.
+    The experimental registry protocol takes a different archive. Use only the
+    <code>registry-preview</code> fixture and a disposable APM home. Check that you're
+    in that home before changing the feature setting; disable it there when done.
   </p>
-</aside>
-
-<h3>The registry client exists; a public hosted hub is a separate claim</h3>
-<p>
-  APM 0.31.0 ships an <strong>experimental REST registry client and an implementable HTTP API
-  v1</strong>, including version-list, archive-download, and publication operations. That is not
-  evidence of a Microsoft-operated public searchable hub, nor is a Git transport proxy the same
-  service. Real use needs a compatible backend and authorized access. Git remains the default
-  distribution route
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/guides/registries.md" rel="noreferrer">experimental registries</a>;
-  <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/registry-http-api.md" rel="noreferrer">HTTP API v1</a>).
-</p>
-<p>
-  The <code>registries</code> feature is disabled by default; both gated manifest parsing and
-  publish preview fail until it is enabled. This local-only preview demonstrates the separate
-  <em>registry archive contract</em>, without uploading:
-</p>
-
-<!-- Example ch10-ex12-registry-preview: ProducerFixtures/registry-preview, isolated home only.
-     registry-enable-isolated, fixture-registry-install, fixture-registry-preview,
-     registry-disable-isolated: exit 0. registry-manifest-gate / registry-publish-gate=1.
-     Dry-run creates registry-boundary-1.0.0.zip; no compatible registry service was contacted. -->
-<figure class="code-example" id="ch10-ex12-registry-preview">
-  <figcaption>
-    <code>registry-preview</code> in an isolated scratch APM home: observed exits <code>0</code>,
-    no upload. The fixture's reserved <code>registry.example.com</code> address is not a working
-    service. <span class="apm-version">apm 0.31.0</span>
-  </figcaption>
-  <pre><code class="language-powershell"># Only in the disposable registry-preview fixture and isolated APM home:
-&amp; $Apm experimental enable registries
+  <figure class="code-example" id="ch10-ex12-registry-preview">
+    <figcaption>
+      Local packaging only. <strong>SKIPPED-needs-network</strong>: no authorized registry
+      or permission to publish. <span class="apm-version">apm v1.0.0</span>
+    </figcaption>
+    <pre><code class="language-powershell">&amp; $Apm experimental enable registries
 &amp; $Apm install
+&amp; $Apm audit --ci
 &amp; $Apm publish --package book-fixtures/review --dry-run
 &amp; $Apm experimental disable registries</code></pre>
-</figure>
-
-<p>
-  Here <code>--dry-run</code> means <strong>no upload, not no writes</strong>. It creates
-  <code>registry-boundary-1.0.0.zip</code> locally, with root <code>apm.yml</code> and
-  <code>.apm/</code>, not the plugin wrapper produced by <code>apm pack</code>. Do not interchange
-  the two ZIP contracts
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/src/apm_cli/commands/publish.py" rel="noreferrer">publish preview behavior</a>).
-  Actual registry consumption/publication is <code>SKIPPED-needs-network</code>: no authorized
-  compatible server or live publication was supplied or permitted. No credentials belong in the
-  package manifest.
-</p>
+  </figure>
+  <p>
+    With the feature off, even the preview exited 1. Enabled, it wrote a small ZIP
+    with <code>apm.yml</code> and <code>.apm/skills/review/SKILL.md</code> at the
+    archive root, then reported <samp>dry-run -- nothing uploaded</samp>. This is
+    neither a plugin bundle nor proof of an available registry
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/publish.md" rel="noreferrer">publish</a>).
+  </p>
+</details>
 
 <aside class="leader-callout">
   <h3>For engineering leaders</h3>
   <p>
-    This is the step that converts <em>tribal knowledge</em> into a <strong>reusable, governed platform
-    asset</strong>. The checkout team's review conventions were previously trapped in one repo and
-    spread by copy-paste; packaged as <code>meridian-standards</code>, they become a named, versioned,
-    reviewable dependency that any team installs with one command &mdash; and that your
-    <a href="governance-and-policy.html">Chapter 9</a> policy can <em>require</em>. The payoff compounds
-    the moment a second and third team consume the same approved conventions: a fix or a new rule ships
-    once, as <code>v1.1.0</code>, and every consumer picks it up through the normal
-    <a href="lifecycle.html">update</a> loop instead of drifting. The question to put to your platform
-    group: which of our best-practice prompts, instructions, and skills should be <em>internal
-    packages</em> rather than wiki pages nobody re-reads?
+    Ask the second service to demonstrate how it would take a fix and how it would
+    decline one. Name a maintainer for the package and a reviewer in each consuming
+    team. If Payments needs yesterday's prompt for a release, you want to know
+    which revision it's keeping, who accepted that decision and when they'll revisit it.
+    Publishing a new version doesn't update an exact pin in anyone else's repository.
   </p>
 </aside>
 
 <!-- SLOT: when-to-use-pitfalls -->
-<h3>How to hand a package off</h3>
-<p>
-  Pick the channel by the consumer's needs, not by the word &ldquo;publish.&rdquo; For normal
-  versioned internal reuse, a declared Git ref is the simplest default. A hand-carried artifact and
-  a replayable dependency are different contracts.
-</p>
-
-<table>
-  <caption>Choosing a distribution channel for a produced package.</caption>
-  <thead>
-    <tr>
-      <th scope="col">Channel</th>
-      <th scope="col">What it is</th>
-      <th scope="col">Reach for when&hellip;</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>git ref</strong> (<code>owner/repo#&lt;ref&gt;</code>)</td>
-      <td>Declared source, pinned and hashed by the lockfile; no central APM service required.</td>
-      <td>the consumer can reach your git host. <em>Default choice for internal reuse.</em></td>
-    </tr>
-    <tr>
-      <td><strong>bundle</strong> (<code>apm pack --archive</code>)</td>
-      <td>A payload and embedded hash inventory; <code>dependencies: {}</code> permits local-only production.</td>
-      <td>you need an artifact handoff. Retain it for reinstall; the imperative ZIP route is one-shot deployment.</td>
-    </tr>
-    <tr>
-      <td><strong>marketplace</strong></td>
-      <td>A curated discovery index (<code>apm marketplace add</code>), not a REST archive service.</td>
-      <td>many repos need to <em>discover</em> many curated packages.</td>
-    </tr>
-    <tr>
-      <td><strong>registry</strong> (<code>apm publish</code>)</td>
-      <td>Experimental consumption/publication against a compatible REST service.</td>
-      <td>your org has reviewed that backend and its access controls; a Git proxy alone is not one.</td>
-    </tr>
-  </tbody>
-</table>
-
+<h3>Choose the handoff before you write the release notes</h3>
+<ul>
+  <li>
+    <strong>One service, one owner?</strong> Keep the rule local until another
+    team needs it. Extract the shared rule, not the entire checkout configuration.
+  </li>
+  <li>
+    <strong>Two services that can reach Git?</strong> Prefer a declared, pinned
+    source. The consumer's lock and normal update review now answer who got the fix.
+    Test a local path first if the producer hasn't published yet.
+  </li>
+  <li>
+    <strong>No route to the source?</strong> Deliver the default bundle over a
+    trusted channel. Verify its digest against a separately authenticated release
+    record. An attacker able to replace the ZIP could replace the embedded hashes too.
+  </li>
+  <li>
+    <strong>Several teams need discovery?</strong> Publish a reviewed
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/producer/publish-to-a-marketplace.mdx" rel="noreferrer">catalog</a>
+    after testing the package. Give the catalog its own revision. A clean index
+    doesn't prove the consumer can download the package or load it.
+  </li>
+</ul>
 <aside class="callout callout-warn">
-  <h3>Pitfall: inspecting an exit code instead of the intended inventory</h3>
+  <h3>Don't pair a new ZIP with an old restore script</h3>
   <p>
-    Install and audit the producer, preview the pack, then inspect the real output. Confirm both
-    <a href="#ch10-pack-routing">routing</a> and <a href="#ch10-source-authority">source selection</a>:
-    the old manifest's successful archive command creates no ZIP, while the new empty-mapping
-    fixture does. A file excluded by a declaration cannot be recovered by checking the final hash
-    inventory &mdash; you must first know which primitives should have shipped.
-  </p>
-</aside>
-
-<!-- Legacy-format boundary: action-cli-pack-apm / action-cli-unpack-apm and
-     attestation-tamper-apm succeeded with no shared skill. action-instruction-pack /
-     action-instruction-unpack preserved one instruction; legacy-attestation-eligible-file=1.
-     This is an actual omission, not a network skip or failure of all pack formats. -->
-<aside class="callout callout-warn">
-  <h3>Pitfall: treating legacy tooling as the same bundle path</h3>
-  <p>
-    The tested legacy <code>--format apm</code> Copilot pack silently omitted the public
-    <code>style-checker</code> skill deployed under shared <code>.agents/skills/</code>, producing an
-    empty archive with exit <code>0</code>. This is a real 0.31.0 bug, not a network skip. A nonempty
-    instruction packed and restored successfully, and default Claude-compatible packing retained
-    the skill. Do not generalize either result to all formats or all primitives
-    (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/src/apm_cli/bundle/packer.py" rel="noreferrer">legacy pack implementation</a>).
-    Pack's <code>--target</code> and <code>apm unpack</code> remain deprecated tooling surfaces;
-    <a href="enterprise-at-fleet-scale.html">Chapter 11</a> treats workflow compatibility separately.
-  </p>
-</aside>
-
-<!-- Integrity evidence: bundle-tamper / bundle-extra-file / bundle-missing-file all exit 1
-     without project writes. Bundle digests recomputed in bundle-inventories.json.
-     archive-repeat.json separates unchanged payload bytes from packed_at/ZIP timestamp changes. -->
-<aside class="callout callout-info">
-  <h3>Integrity is not a signature, and reproducibility is not a clock</h3>
-  <p>
-    The embedded lock's <code>pack.bundle_files</code> maps payload-relative paths to SHA-256
-    digests; the lock cannot hash itself. Changed, missing, and extra payload files in genuine bundle
-    controls were rejected before project writes. That protects integrity <em>relative to trusted
-    metadata</em>, not publisher identity: someone who replaces both payload and hash manifest is
-    not authenticated by either. A clean scan or an unsigned SBOM is not a safety certificate
-    (<a href="security-by-default.html">Chapter 8</a>).
-  </p>
-  <p>
-    New locks omit <code>generated_at</code>, but repeated ZIP packing can still change
-    <code>pack.packed_at</code> and archive member timestamps while leaving payload bytes unchanged.
-    Do not promise identical ZIP bytes merely because dependency locks match
-    (<a href="the-lockfile-and-reproducibility.html">Chapter 6</a>;
-    <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/producer/pack-a-bundle.md" rel="noreferrer">bundle integrity contract</a>).
+    The default plugin bundle goes to <code>apm install</code>. We tried
+    <code>apm unpack</code> on that same ZIP: exit 1, with directions to use
+    <code>install</code>. <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/unpack.md" rel="noreferrer">Deprecated unpack</a>
+    is still used for legacy <code>--format apm</code> bundles. It refuses executable
+    content it can't gate. Rebuild those from reviewed source in the default format;
+    renaming the file won't convert it. For an automation wrapper you don't control,
+    check both halves of the transfer and the files at the far end
+    (<a href="enterprise-at-fleet-scale.html#ch11-ghaw-compatibility">Chapter 11</a>).
   </p>
 </aside>
 
 <!-- SLOT: worked-example -->
-<h3>The producer &rarr; consumer round-trip</h3>
+<h3>Hand the checkout review to a second service</h3>
 <p>
-  The real test of a produced package is not that it packs &mdash; it is that it <em>stands alone</em>.
-  Local primitives can lean on paths, tools, or context that only exist in the origin repo, so the
-  producer's discipline is to install the package into a fresh, throwaway repo and check that the
-  intended context deploys there. &ldquo;Install your own package in a scratch repo before declaring
-  it shipped&rdquo;
-  (<a href="https://microsoft.github.io/apm/producer/" rel="noreferrer">Producer overview</a>). This is
-  the consumer ramp from <a href="install-and-restore.html">Chapter 5</a>, seen from the producer's
-  chair.
-</p>
-<p>
-  The v0.23.1 example tested a <strong>local-path source install</strong>, not an archive. The
-  current source control also succeeded with <code>apm install ./pkg</code> and retained the relative
-  <code>./pkg</code> dependency spelling: local adds do not invariably become absolute paths.
-  A local source still has to travel with its consumer; it is not an immutable Git pin. The separate
-  test below instead consumes a <em>real generated ZIP</em>.
+  Let's test two distinct promises: &ldquo;you can install what I sent&rdquo; and
+  &ldquo;you can restore what you declared.&rdquo; Keep the producer and consumer
+  in different directories. If you test in the producer, a skill you see after
+  installation could have been there before you started.
 </p>
 
-<h3>1. Pack the separate local-only Meridian fixture</h3>
-<p>
-  Copy <code>local-bundle/</code> to a short disposable directory. It reuses all three Meridian
-  source files, trims optional discovery metadata, and deliberately declares an empty dependency
-  mapping. The original <code>backend/examples/ch10/meridian-standards/</code> is unchanged.
-</p>
-
-<!-- Example ch10-ex13-local-bundle: ProducerFixtures/local-bundle/apm.yml + all three .apm files
-     + genuine apm.lock.yaml. local-bundle-install, local-bundle-audit, local-bundle-preview,
-     local-bundle-directory, local-bundle-archive: all exit 0, offline, 0.31.0.
-     Current directory/archive invocations include verbose, exactly as the probes did.
-     Related source control: meridian-source-short / meridian-source-audit=0; ./pkg persisted. -->
+<h4>1. Build the three-primitive bundle</h4>
 <figure class="code-example" id="ch10-ex13-local-bundle">
   <figcaption>
-    Complete <code>local-bundle/apm.yml</code> and producer commands. The empty mapping selects a
-    real bundle; no format override means Claude-compatible output. All commands returned
-    <code>0</code> offline. <span class="apm-version">apm 0.31.0</span>
+    Use <code>local-bundle</code>, including its <code>.apm/</code> tree. Compare
+    the empty mapping with the original manifest above.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-yaml"># Local content can be a bundle: the empty mapping is deliberate.
-# This is a new fixture, not a change to the historical Ch10 package.
-name: meridian-standards
+  <pre><code class="language-yaml">name: meridian-standards
 version: 1.0.0
 description: Shared Meridian engineering instructions, prompts, and review skills.
 author: Meridian Platform Engineering
@@ -916,114 +514,89 @@ type: hybrid
 targets: [copilot, claude, cursor]
 dependencies: {}
 includes: auto</code></pre>
-  <pre><code class="language-powershell"># In the disposable local-bundle producer:
-&amp; $Apm install
+  <pre><code class="language-powershell">&amp; $Apm install
 &amp; $Apm audit --ci
 &amp; $Apm pack --dry-run --verbose
 &amp; $Apm pack --verbose
 &amp; $Apm pack --archive -o dist --verbose</code></pre>
 </figure>
 <p>
-  The actual directory is <code>build/meridian-standards-1.0.0/</code>, and the actual ZIP is
-  <code>dist/meridian-standards-1.0.0.zip</code>. Alongside generated <code>plugin.json</code> and the
-  enriched embedded lock, both contain:
+  Check <code>build/meridian-standards-1.0.0/</code> and
+  <code>dist/meridian-standards-1.0.0.zip</code>. Under the ZIP's versioned directory
+  you'll find <code>commands/checkout-review.md</code>,
+  <code>instructions/meridian-engineering.instructions.md</code>,
+  <code>skills/secure-payment-review/SKILL.md</code>, <code>plugin.json</code>
+  and <code>apm.lock.yaml</code>. We recomputed all four payload hashes against
+  <code>pack.bundle_files</code>. The lock doesn't hash itself.
 </p>
-<ul>
-  <li><code>instructions/meridian-engineering.instructions.md</code> &mdash; the engineering rules;</li>
-  <li><code>commands/checkout-review.md</code> &mdash; the authored prompt in the bundle's command layout;</li>
-  <li><code>skills/secure-payment-review/SKILL.md</code> &mdash; the review skill.</li>
-</ul>
 <p>
-  Packing enriched the <em>embedded copy</em> of the lock with bundle metadata without changing the
-  producer's root lock. The output is a Claude-compatible plugin bundle, not strict Agent Plugins
-  1.0 and not the flat registry archive.
+  Which lock? The producer's project lock was format 4. The embedded lock in
+  <em>this</em> ZIP said format 1 and carried <code>pack.format: claude-plugin</code>.
+  They have different jobs. Don't replace the project's lock with the one from the ZIP.
 </p>
 
-<h3>2. Install that ZIP into a fresh three-target consumer</h3>
-<p>
-  In another empty scratch directory, replace the placeholder with the absolute path to the ZIP you
-  just created. Pass the targets on the <em>install command as well as init</em>: without that
-  explicit install flag, the 0.31.0 ZIP probe deployed only to Copilot despite a three-target consumer
-  manifest.
-</p>
-
-<!-- Example ch10-ex14-zip-consumer: init-multitarget-archive, archive-explicit-multitarget,
-     archive-explicit-multitarget-audit: all exit 0. Displayed absolute ZIP placeholder
-     parameterizes the observed ../b/dist/meridian-standards-1.0.0.zip, not a source directory.
-     Real consumer manifest/lock and eight native files: producer-probes/materialized/za/.
-     local-archive-consumer (no target flag) deployed only Copilot; do not use it as three-target proof. -->
+<h4>2. Install the archive, then count files</h4>
 <figure class="code-example" id="ch10-ex14-zip-consumer">
   <figcaption>
-    Fresh consumer of the generated archive, explicitly targeting Copilot, Claude, and Cursor.
-    Offline, all three commands returned <code>0</code>. This tests deployment and audit, not a
-    live agent review. <span class="apm-version">apm 0.31.0</span>
+    In a fresh Git repository, set <code>$Bundle</code> to the absolute path of
+    the ZIP you just inspected. No Git dependency needs fetching.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-powershell"># In a DIFFERENT, empty consumer directory:
-&amp; $Apm init --yes --target copilot,claude,cursor
-&amp; $Apm install '&lt;absolute path to meridian-standards-1.0.0.zip&gt;' --target copilot,claude,cursor
+  <pre><code class="language-powershell">&amp; $Apm init --yes --target copilot,claude,cursor
+&amp; $Apm install $Bundle --target copilot,claude,cursor
 &amp; $Apm audit --ci</code></pre>
 </figure>
 <table>
-  <caption>
-    Inspect the files, not just the counter: eight distinct native files were present; the CLI
-    reported nine copy operations because the Copilot/Cursor skill path is shared.
-  </caption>
-  <thead>
-    <tr><th scope="col">Target</th><th scope="col">Prompt and instruction locations</th><th scope="col">Skill location</th></tr>
-  </thead>
+  <caption>Eight distinct files in the receiving harness directories.</caption>
+  <thead><tr><th scope="col">Destination</th><th scope="col">Look for</th></tr></thead>
   <tbody>
-    <tr>
-      <td>Copilot</td>
-      <td><code>.github/prompts/checkout-review.prompt.md</code> and <code>.github/instructions/meridian-engineering.instructions.md</code></td>
-      <td><code>.agents/skills/secure-payment-review/SKILL.md</code></td>
-    </tr>
-    <tr>
-      <td>Claude</td>
-      <td><code>.claude/commands/checkout-review.md</code> and <code>.claude/rules/meridian-engineering.md</code></td>
-      <td><code>.claude/skills/secure-payment-review/SKILL.md</code></td>
-    </tr>
-    <tr>
-      <td>Cursor</td>
-      <td><code>.cursor/commands/checkout-review.md</code> and <code>.cursor/rules/meridian-engineering.mdc</code></td>
-      <td>Shared <code>.agents/skills/secure-payment-review/SKILL.md</code></td>
-    </tr>
+    <tr><td>Copilot and shared skills</td><td><code>.github/prompts/checkout-review.prompt.md</code>,
+      <code>.github/instructions/meridian-engineering.instructions.md</code>,
+      <code>.agents/skills/secure-payment-review/SKILL.md</code></td></tr>
+    <tr><td>Claude Code</td><td><code>.claude/commands/checkout-review.md</code>,
+      <code>.claude/rules/meridian-engineering.md</code>,
+      <code>.claude/skills/secure-payment-review/SKILL.md</code></td></tr>
+    <tr><td>Cursor</td><td><code>.cursor/commands/checkout-review.md</code>,
+      <code>.cursor/rules/meridian-engineering.mdc</code></td></tr>
   </tbody>
 </table>
-<aside class="callout callout-info">
-  <h3>This ZIP install is one-shot deployment, not a declared restore</h3>
-  <p>
-    The imperative route did <strong>not</strong> add the archive to <code>dependencies.apm</code>.
-    Its real lock recorded <code>local_deployed_files</code>, hashes, and local-bundle ownership,
-    not a replayable archive dependency row. Retain the artifact for reinstall; do not assume a
-    later bare install can recover it from the manifest. Nor does this file-level test establish
-    runtime loading or byte equality between source-install and archive-install projections.
-  </p>
-</aside>
-
-<h3>3. Use declared Git for the ordinary restore contract</h3>
 <p>
-  For day-to-day sharing, return to <a href="install-and-restore.html">Chapter 5</a>'s declared-source
-  loop. The small <code>pinned-bundle</code> fixture selects one public skill at an immutable commit,
-  avoiding the full sample package's floating transitive graph. Explicit <code>git</code> keeps it
-  Git-sourced even if registry defaults are configured. Unlike the one-shot ZIP, this declaration
-  tells the next clone <em>where to obtain the dependency again</em>.
+  Repeat with a fresh consumer and omit the install-time target flag. This time the
+  three declared targets still produced all eight files. The old 0.31.0 result,
+  Copilot and shared files only, isn't a reason to maintain two target lists in 1.0.
+  Keep the team's destinations explicit in <code>apm.yml</code>.
+</p>
+<p>
+  Change one line of <code>commands/checkout-review.md</code> in a disposable copy of
+  the <em>packed directory</em>, leaving its embedded lock intact. Installing that
+  directory failed with a hash mismatch, exit 1. Discard the bad copy and obtain
+  a fresh artifact from the owner. Don't &ldquo;fix&rdquo; the hash.
+</p>
+<p>
+  Now inspect the successful consumer's <code>apm.yml</code>. Its bytes didn't change.
+  Its format-4 lock recorded <code>local-bundle</code> ownership but still had
+  <code>dependencies: []</code>. You have a deployment receipt, not a declaration
+  that tells an empty clone where to get the ZIP.
 </p>
 
-<!-- Example ch10-ex15-declared-git: ProducerFixtures/pinned-bundle/apm.yml and genuine lock.
-     public-pinned-install, public-pinned-frozen, public-pinned-audit, public-pinned-pack: exit 0.
-     Cold source acquisition needs public GitHub. Pack argv includes archive/json exactly.
-     public-pinned-pack wrote the ZIP despite bundle:null; do not synthesize a corrected JSON report.
-     Attestation controls: attestation-tamper-claude-plugin / attestation-tamper-agent-plugin /
-     attestation-file-missing=1; cache-not-pack-authority=0 with original deployed bytes shipped. -->
+<h4>3. Test the declared dependency instead</h4>
+<p>
+  Before publishing, put a clean copy of the <code>local-bundle</code> source
+  (<code>apm.yml</code> and <code>.apm/</code>) inside <code>pkg/</code> in a
+  different, freshly initialized three-target consumer. Run <code>apm install ./pkg</code>,
+  then <code>apm install --frozen</code> and <code>apm audit --ci</code>.
+  This time <code>./pkg</code> appeared in <code>dependencies.apm</code>. A second
+  checkout needs that source directory too. Try packing this consumer: exit 1,
+  because a runtime local path isn't a distributable dependency. That's different
+  from the producer's own local content with <code>dependencies: {}</code>.
+</p>
 <figure class="code-example" id="ch10-ex15-declared-git">
   <figcaption>
-    Complete <code>pinned-bundle/apm.yml</code>: declared Git install, unchanged-input frozen replay,
-    CI audit, and default bundle export. Observed exits <code>0</code>.
-    <span class="needs-network">Needs public GitHub access on a cold install or audit.</span>
-    <span class="apm-version">apm 0.31.0</span>
+    Exercise the Git handoff with <code>pinned-bundle</code> and one real public skill,
+    not Meridian's fictional repository. The first acquisition needs network access.
+    <span class="apm-version">apm v1.0.0</span>
   </figcaption>
-  <pre><code class="language-yaml"># One public skill with immutable source identity; no floating transitive graph.
-name: pinned-bundle
+  <pre><code class="language-yaml">name: pinned-bundle
 version: 1.0.0
 description: Lock-attested dependency content for a distributable review bundle.
 author: Book Fixtures
@@ -1035,44 +608,36 @@ dependencies:
       ref: fb2851683be0e0e7711421d518bd8dba23b0b1f6
       path: .apm/skills/style-checker
 includes: auto</code></pre>
-  <pre><code class="language-powershell"># In a disposable copy of pinned-bundle; cold acquisition needs network:
-&amp; $Apm install
+  <pre><code class="language-powershell">&amp; $Apm install
 &amp; $Apm install --frozen
 &amp; $Apm audit --ci
 &amp; $Apm pack --archive --json</code></pre>
 </figure>
 <p>
-  The genuine lock records the full commit and the virtual skill's <code>version: unknown</code>;
-  do not invent a semantic version for that subpath. Its deployed skill bytes are the
-  <a href="#ch10-source-authority">attested dependency input</a> to pack. Frozen replay here checks
-  unchanged declared Git state, not deployed-content integrity; that is why audit is separate
-  (<a href="the-lockfile-and-reproducibility.html">Chapter 6</a>).
-</p>
-<p>
-  Inspect <code>build/pinned-bundle-1.0.0.zip</code> on disk. This release's successful JSON report
-  left <code>bundle: null</code> even while creating that archive; the JSON envelope is not a complete
-  artifact inventory and null is not proof of absence
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/src/apm_cli/commands/pack.py" rel="noreferrer">0.31.0 pack reporting</a>).
+  Compare the <a href="https://github.com/microsoft/apm-sample-package/blob/fb2851683be0e0e7711421d518bd8dba23b0b1f6/.apm/skills/style-checker/SKILL.md" rel="noreferrer">pinned skill</a>
+  with the lock's <code>resolved_commit</code>, <code>virtual_path</code> and
+  <code>content_hash</code>. The label was <code>version: unknown</code>; the
+  commit wasn't unknown. Unlike the 0.31.0 fixture, 1.0.0 also recorded a carried
+  <code>LICENSE</code>. The new JSON <code>bundle.path</code> named
+  <code>build/pinned-bundle-1.0.0.zip</code>, and the archive contained both the
+  skill and the license. In another copy, editing the deployed skill made both
+  packing and frozen install fail. Neither blessed the edit as new source.
 </p>
 
-<h3>Meridian's payoff: the extracted conventions come back as a dependency</h3>
+<h4>4. Bring the standards home</h4>
 <p>
-  In the story, Meridian publishes the source to its private Git host, tags <code>v1.0.0</code>, and
-  makes <code>meridian-checkout</code> depend on it. The historical manifest below preserves that
-  graduation to <code>1.0.0</code>. Private distribution remains <code>SKIPPED-needs-network</code>:
-  no real authorized Meridian repository or publication was supplied. The public declared-Git
-  example above proves the current mechanism, not the fictional host.
+  For a real release, have the maintainer review the package, license, changelog
+  and consumer test. Set the package version, then tag that reviewed revision
+  with the matching version. Protect the tag. Fix a bad release with a new version,
+  never by moving the old tag. Document renamed skills and changes to what a
+  prompt asks the agent to do; those can break a workflow as surely as a renamed API
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/producer/release-a-version.md" rel="noreferrer">Release a version</a>).
+  Live tagging, publication and private resolution are <strong>SKIPPED-needs-network</strong>.
 </p>
-
-<!-- Example ch10-ex16-meridian-return-history: original chapter's private consumer manifest.
-     Preserve 0.23.1 stamp and SKIPPED-needs-network; no private Git publication/resolution executed.
-     This is the story snapshot, not a freshly verified 0.31.0 dependency. -->
 <figure class="code-example" id="ch10-ex16-meridian-return-history">
   <figcaption>
-    Historical, reduced <code>meridian-checkout/apm.yml</code> extraction/return illustration:
-    the conventions return as a pinned dependency. This is not a replacement for the accumulated
-    consumer manifest. Private resolution is <code>SKIPPED-needs-network</code>, not a current
-    execution result. <span class="needs-network">Needs private source access.</span>
+    Historical, reduced return to <code>meridian-checkout</code>. Not a replacement manifest.
+    <strong>SKIPPED-needs-network</strong>: no private Meridian repository or access.
     <span class="apm-version">apm v0.23.1 snapshot</span>
   </figcaption>
   <pre><code class="language-yaml"># SKIPPED-needs-network: meridian-finance/meridian-standards is a private repo
@@ -1086,76 +651,29 @@ dependencies:
   mcp: []
 includes: auto</code></pre>
 </figure>
-
 <p>
-  Carry the earlier consumer decisions forward: merge this dependency into the existing reviewed
-  declarations, including Chapter 8's <code>local-fetch</code> MCP declaration, the other packages,
-  and the review script. The reduced snapshot's <code>mcp: []</code> and omitted script do not
-  direct you to erase them. Retiring any existing dependency or capability requires its own
-  reviewed change.
-</p>
-<p>
-  That dependency is the payoff of the whole book. The checkout team no longer <em>copies</em> its
-  own conventions between services &mdash; it <em>depends</em> on them. Once the private source is
-  available, the normal Git loop records its commit and content hash
-  (<a href="the-lockfile-and-reproducibility.html">Chapter 6</a>), scans deployable content
-  (<a href="security-by-default.html">Chapter 8</a>), and gives
-  <a href="governance-and-policy.html">Chapter 9</a>'s policy a named package to require. The same
-  approved version can then supply each service's supported native context. The four properties the
-  reader consumed for nine chapters are now the four properties they <em>produce</em>.
+  Merge the dependency into the existing checkout manifest. Keep the other reviewed
+  packages and the review script. <a href="security-by-default.html#ch08-mcp-depth">Chapter 8</a>'s
+  <code>local-fetch</code> belongs to an indirect dependency. Don't declare it at
+  the root or grant it permission as part of this move. Retire just the extracted
+  sources and regenerate the deployment. Check both sides of the change: the new
+  owner supplies all three primitives exactly once, and neither <code>.mcp.json</code>
+  nor <code>.cursor/mcp.json</code> has gained a <code>local-fetch</code> connection.
+  Keep the previous reviewed revision available for rollback.
+  Checkout's own move to <code>1.0.0</code> is the team's decision; the dependency
+  doesn't set its consumer's version.
 </p>
 
 <!-- SLOT: recap-and-next -->
 <h3>Recap</h3>
 <ul>
-  <li>
-    <strong>Reuse-by-copy recreates Chapter 1's drift.</strong> Producing turns a working convention
-    into one <em>versioned, reviewable</em> package that consumers restore identically &mdash; a
-    dependency, not a fork.
-  </li>
-  <li>
-    <strong>Meridian keeps its familiar source layout</strong>: <code>apm.yml</code> plus
-    <code>.apm/</code>, not the only supported package shape. Producing is relocation, not new
-    authoring; <code>type: hybrid</code> remains reserved metadata, not a layout or format switch.
-  </li>
-  <li>
-    <strong>Pack routes by declaration.</strong> The unchanged historical manifest still writes
-    in-tree plugin manifests. The separate <code>dependencies: {}</code> fixture produces a real
-    default Claude-compatible directory and ZIP containing all three Meridian primitives.
-  </li>
-  <li>
-    <strong>Publication authority is explicit.</strong> Local packing follows selected source and
-    exhaustive includes; install does not use includes as a discovery allowlist. Dependencies
-    supply attested deployed content, not arbitrary cached files. Dev tooling stays out of the bundle.
-  </li>
-  <li>
-    <strong>Formats and support are bounded.</strong> Strict Agent Plugins 1.0 carries skills/MCP,
-    not Meridian's complete package. Native registration works, but its known canonical-IR audit
-    failure is separate from runtime loading. Bundle hashes detect changed payload relative to
-    trusted metadata; they are not signatures.
-  </li>
-  <li>
-    <strong>Catalog checks are read-only, not bundle certification.</strong> Drift or uncertifiable
-    clean checks return <code>4</code>; incomplete strict metadata returns <code>5</code>, including
-    when both gates are combined. A marketplace index, a Git proxy, and the shipped experimental
-    REST registry client/API are different things; none proves a public hosted hub.
-  </li>
-  <li>
-    Meridian extracted its checkout-review prompt, engineering instructions, and secure-payment skill
-    into <code>meridian-standards</code>. The current example proves offline ZIP deployment with
-    explicit <code>copilot,claude,cursor</code> targets; it is one-shot, unlike declared Git restore.
-    The story closes with the conventions returning as a private dependency and
-    <code>meridian-checkout</code> graduating to <code>1.0.0</code>, without claiming a live publication.
-  </li>
+  <li>Use a Git pin for repeatable consumption. Use a bundle when the bytes must travel separately.</li>
+  <li>Check the actual payload, the destination files and their owners. A clean catalog or successful registration answers a different question.</li>
+  <li>Ship a fix once. Let each consumer review the change to its own manifest, lock and deployed context.</li>
 </ul>
-
 <h3>Next</h3>
 <p>
-  Meridian now produces a package its own teams consume &mdash; but a package that <em>many</em> teams
-  must adopt raises new questions: how do you gate it in CI, serve it in an air-gapped environment, and
-  govern its use across a whole organisation without turning developer setup into a bottleneck?
-  <a href="enterprise-at-fleet-scale.html">Chapter 11 &mdash; Enterprise at Fleet Scale</a> takes the
-  producer and consumer ramps to org scale: <code>apm audit --ci</code> gating, Git proxying,
-  air-gapped handoffs, and the adoption playbook that makes the
-  <a href="governance-and-policy.html">Chapter 9</a> policy stick.
+  Payments wants the new prompt. Onboarding wants to know why its bot can't read the lock.
+  <a href="enterprise-at-fleet-scale.html">Chapter 11 &mdash; Enterprise at Fleet Scale</a>
+  puts both teams through the same upgrade and policy checks.
 </p>

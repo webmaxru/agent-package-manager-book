@@ -154,6 +154,7 @@
             <li>deploy-scoped hidden-Unicode scanning</li>
             <li>content-hash pinning</li>
             <li>transitive MCP trust</li>
+            <li>apm approve</li>
             <li>executable approval</li>
             <li>hooks</li>
             <li>lifecycle scripts</li>
@@ -173,101 +174,48 @@
           <h2 id="objective"><a class="anchor-link" href="#objective" aria-label="Link to Objective section">Objective</a></h2>
           <div class="section-content" data-content-slot="objective">
 <p>
-  After this chapter you can use APM's pre-deployment scan, integrity checks, and scoped consent
-  controls while distinguishing their tested coverage from publisher authentication and runtime
-  sandboxing.
+  After this chapter you can check the content a package would put in front of an agent,
+  identify which executable capabilities it requests and verify what actually reached the harness.
 </p>
 <p id="ch08-evidence">
-  <strong>Version scope:</strong> book 1.2, <span class="apm-version">apm v0.31.0</span>, against the
-  previous reviewed baseline of v0.23.1. Current results come from the
-  <a href="https://github.com/webmaxru/agent-package-manager-book/blob/main/content/research/updates/1.2/operations-reference.md" rel="noreferrer">operations probes</a>
-  and <a href="https://github.com/webmaxru/agent-package-manager-book/blob/main/content/research/updates/1.2/core-reference.md" rel="noreferrer">core MCP probes</a>.
-  Command excerpts below use <code>apm</code> as shorthand for the exact-version executable used in
-  those isolated tests, not a different release selected from your PATH.
+  <strong>APM 1.0.0.</strong> The examples use local packages, inert text and a deliberately
+  nonexistent server command. No approval, running agent, real endpoint or credential is needed.
 </p>
           </div>
         </section>
         <section class="chapter-section" data-section="concept-theory">
           <h2 id="concept-theory"><a class="anchor-link" href="#concept-theory" aria-label="Link to Concept/Theory section">Concept/Theory</a></h2>
           <div class="section-content" data-content-slot="concept-theory">
-<h3 id="ch08-pre-deploy-boundary">A prompt is a program, so installation is the gate</h3>
+<h3 id="ch08-pre-deploy-boundary">When does a prompt start to matter?</h3>
 <p>
-  <a href="lifecycle.html">Chapter 7</a> introduced <code>apm audit</code> as the on-demand integrity
-  tool &mdash; hidden-Unicode plus drift, explicitly <em>not</em> a CVE feed. The hidden-character
-  scanner also runs during installation: it checks the <strong>authorized deployable source
-  set before agent-readable deployment</strong>. Acquisition and cache writes can already have
-  happened. The distinction matters: the preventive boundary is activation, not the first disk write,
-  and a later audit answers a different question about the resulting state.
+  You can usually read a command before deciding to run it. With agent instructions, opening
+  the workspace may be enough for a harness to read them. A warning after the file appears in
+  the harness directory may come too late. That's why APM scans the content selected for
+  deployment <em>before</em> putting it there. A download or cache write may already have happened.
 </p>
 <p>
-  Start from a claim APM makes about the thing it manages: <em>&ldquo;Agent context is executable &mdash;
-  a prompt is a program for an LLM. APM treats it that way&rdquo;</em>
-  (<a href="https://microsoft.github.io/apm/concepts/the-three-promises/" rel="noreferrer">the three
-  promises</a>). An instruction file steers every generation; a prompt is a runnable procedure; a skill
-  tells the agent <em>how</em>; and an MCP server grants it <em>tool and data access</em>. Installing an
-  agent package therefore imports behavior the same way importing an npm package imports code &mdash;
-  which makes both its <strong>provenance</strong> (where it came from) and its <strong>content</strong>
-  (what the bytes actually say) security-relevant, not stylistic. This is the intuition
-  <a href="the-context-problem.html">Chapter 1</a> named: <em>&ldquo;a prompt is, in effect, a program
-  for an LLM, so an unvetted prompt or transitive MCP server is real supply-chain surface.&rdquo;</em>
+  Now consider a perfectly visible instruction asking the reviewer to fetch a transaction.
+  Whether that's a good idea depends on what the reviewer needs, which service it would contact
+  and what access that service has. No character scanner can decide that. The
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/README.md#the-three-promises" rel="noreferrer">1.0 promise</a>
+  is <strong>Verified by lockfile</strong>. A matching hash can tell you that you have the
+  recorded copy. Someone still has to decide whether it should be there.
 </p>
-<p>
-  Now the timing. You might expect to install a dependency, inspect it, and only then run it.
-  Installation scripts already complicate that expectation in conventional package managers.
-  Agent context adds another problem: a watching harness may ingest a prompt as soon as it appears
-  in <code>.github/prompts/</code> or another native context directory. There need not be a separate
-  &ldquo;start&rdquo; command. A post-install review cannot undo a read that already happened.
-  That is why the <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">v0.31.0 security model</a>
-  places scanning before deployment.
-</p>
-<p>
-  That single idea justifies the whole chapter. An <em>unvetted prompt</em> is unreviewed behavioral
-  input to an agent; an <em>undeclared transitive MCP server</em> is an unaudited
-  capability grant &mdash; network, filesystem, tool calls &mdash; that arrived as a side effect of
-  installing something else. Consent therefore needs a scope: which dependency, which capability,
-  and which destination? A clean scan or a familiar display name cannot answer all three.
-</p>
-<p>
-  The four properties still fit together. Chapters <a href="the-manifest-apm-yml.html">4</a> and
-  <a href="install-and-restore.html">5</a> established
-  <span class="property property--portability">Portability</span>; Chapters
-  <a href="the-lockfile-and-reproducibility.html">6</a> and <a href="lifecycle.html">7</a> established
-  <span class="property property--reproducibility">Reproducibility</span>. Here, those declarations
-  and recorded hashes also support <span class="property property--security">Provenance / security</span>.
-  <a href="governance-and-policy.html">Chapter 9</a> adds organizational
-  <span class="property property--governance">Governance</span> at the same installation boundary.
-</p>
-
-<aside class="callout callout-warn">
-  <h3>Bust this myth up front: APM is not a runtime sandbox</h3>
-  <p>
-    APM controls installation and checks recorded state; it does not supervise an agent or confine an
-    MCP server after configuration. A clean Unicode scan is not semantic prompt-injection detection
-    or malware analysis. A matching hash does not authenticate a package's publisher. Harness
-    permissions, endpoint controls, and review of visible instructions still matter
-    (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security model</a>).
-    Nor does &ldquo;not a runtime sandbox&rdquo; mean &ldquo;APM never executes code&rdquo;:
-    <a href="#ch08-lifecycle-boundary">consented lifecycle scripts</a> are a separate execution surface.
-  </p>
-</aside>
-
 <aside class="meridian-beat">
   <h3>Meridian</h3>
   <p>
-    Meridian's checkout context is locked and maintained on a monthly cadence
-    (<a href="lifecycle.html">Chapter 7</a>) &mdash; call it <code>v0.2.0</code>. This month a teammate
-    finds a genuinely useful internal package, <code>checkout-review-pack</code>, that would sharpen the
-    team's review prompt. It looks like harmless markdown. But it <em>depends on</em> a small tools
-    package, <code>checkout-review-tools</code>, which declares its own MCP server &mdash;
-    <code>local-fetch</code> &mdash; that the team never chose. When the staff engineer adds the pack at
-    <code>v0.3.0</code>, the important distinction is graph depth: the pack is direct; its tools package
-    is transitive. In the corresponding v0.31.0 local depth-two probe, APM warned and
-    <strong>withheld that self-defined MCP candidate</strong>, while package installation succeeded.
-    Meridian now has a capability to review, rather than a mysterious new connection to discover later.
-    The review produces <code>v0.3.1</code>. It includes checking actual native configuration &mdash;
-    neither an exit code nor an approval label alone proves what arrived.
-    The private Meridian fetch remains <code>SKIPPED-needs-network</code>; the
-    <a href="#ch08-trust-consumer">worked control</a> uses only inert local fixtures.
+    The monthly refresh in <a href="lifecycle.html">Chapter 7</a> has brought checkout context
+    to <code>v0.2.0</code>. For <code>v0.3.0</code> Anika proposes
+    <code>checkout-review-pack</code>. Its instructions now ask the right question about
+    retries. Its dependency <code>checkout-review-tools</code> also declares an MCP server
+    called <code>local-fetch</code>. Does a reviewer need a live connection to check the payment
+    key in a diff?
+  </p>
+  <p>
+    For this review, no. Meridian wants the instructions without silently adding the server.
+    To make that decision stick in <code>v0.3.1</code>, Anika needs both the graph and the
+    actual settings files. We'll reproduce the distinction with local stand-ins; the private
+    Meridian repository isn't available (<span class="needs-network">SKIPPED-needs-network</span>).
   </p>
 </aside>
           </div>
@@ -275,534 +223,283 @@
         <section class="chapter-section" data-section="in-apm">
           <h2 id="in-apm"><a class="anchor-link" href="#in-apm" aria-label="Link to In APM section">In APM</a></h2>
           <div class="section-content" data-content-slot="in-apm">
-<h3>Four controls, different questions</h3>
-<p>
-  Each control implements part of the <a href="#ch08-pre-deploy-boundary">pre-deployment boundary</a>.
-  They are not interchangeable: a content scan, an integrity comparison, a graph-depth decision,
-  and an executable approval can legitimately report different things.
-</p>
+<h3>Four checks on the same change</h3>
 <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-controls">
-  <caption>APM v0.31.0 controls and their boundaries; the examples below separate documented intent from observed output.</caption>
-  <thead>
-    <tr>
-      <th scope="col">Control</th>
-      <th scope="col">Concept</th>
-      <th scope="col">Default</th>
-      <th scope="col">What to inspect</th>
-    </tr>
-  </thead>
+  <caption>How the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security model</a> divides the work.</caption>
+  <thead><tr><th scope="col">Question</th><th scope="col">Evidence</th><th scope="col">Still your decision</th></tr></thead>
   <tbody>
-    <tr>
-      <td><a href="#ch08-scan">Hidden-Unicode scan</a></td>
-      <td>Check content before activation</td>
-      <td>Automatic on the authorized deployable source set</td>
-      <td>Critical findings block affected deployment; Warnings do not</td>
-    </tr>
-    <tr>
-      <td><a href="#ch08-integrity">Recorded hashes and audit</a></td>
-      <td>Detect change relative to a trusted record</td>
-      <td>Install records integrity data; audit checks resulting state</td>
-      <td>Source-tree hashes, deployed-text hashes, and ownership have different scopes</td>
-    </tr>
-    <tr>
-      <td><a href="#ch08-mcp-depth">MCP depth-based trust</a></td>
-      <td>Distinguish chosen from inherited capabilities</td>
-      <td>Always-on depth rule</td>
-      <td>The tested depth-two self-defined candidate was withheld; install still exited <code>0</code></td>
-    </tr>
-    <tr>
-      <td><a href="#ch08-executable-consent">Executable Trust Gate</a></td>
-      <td>Require scoped approval for code-bearing primitives</td>
-      <td>Broad gate is opt-in; plugin <code>bin/</code> has additional consent rules</td>
-      <td>Compare the decision with actual deployment; the local MCP and parked-hook limits matter</td>
-    </tr>
+    <tr><th scope="row">Can I see the text I'm reviewing?</th><td>Hidden-Unicode scan of deployable content</td><td>Does the visible instruction make sense?</td></tr>
+    <tr><th scope="row">Is it the recorded copy?</th><td>Source identity, content hashes, deployment ownership and replay</td><td>Was the source and the change to the lock reviewed?</td></tr>
+    <tr><th scope="row">How did this connection get here?</th><td>Root declaration or dependency chain, plus the applicable MCP policy</td><td>Do we need it, and on which targets?</td></tr>
+    <tr><th scope="row">What would run?</th><td>Executable decisions, definition fingerprints and installed settings</td><td>What permissions should the harness and service have?</td></tr>
   </tbody>
 </table></div>
 
-<h4 id="ch08-scan">Scan: hidden Unicode can hide instructions in plain sight</h4>
+<h4 id="ch08-scan">Check the text before trying to clean it</h4>
 <p>
-  Text can contain characters that a reviewer cannot readily see. APM detects known hidden-character
-  classes; it does not decide whether the surrounding instruction is benign
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/cli/audit.md" rel="noreferrer">audit reference</a>).
-  The safe controls below contain only benign character-class markers, not an injection payload.
+  A bidirectional override changes how text is displayed. A zero-width space can separate
+  characters that look adjacent. Both merit attention, but removing a character in a writing
+  system that uses it legitimately can change the meaning. Read the finding in context.
 </p>
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-scan-severity"
-       data-fixture="operations-probes; backend/examples/updates/1.2/operations/verify.py::Probe.security"
-       data-probes="scan-critical scan-warning scan-info scan-mixed-package-install warning-install">
-  <caption>Severity, bare-audit exit codes, and deployment consequences. Observed on apm v0.31.0 in OP08.1.</caption>
-  <thead>
-    <tr>
-      <th scope="col">Severity</th>
-      <th scope="col">Illustrative control</th>
-      <th scope="col">Bare <code>apm audit</code> exit</th>
-      <th scope="col">Install consequence</th>
-    </tr>
-  </thead>
+<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-scan-severity">
+  <caption>Examples from the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/audit.md" rel="noreferrer">content-scan severity rules</a>.</caption>
+  <thead><tr><th scope="col">Highest severity</th><th scope="col">Example</th><th scope="col">Ordinary scan</th><th scope="col">Default install</th></tr></thead>
   <tbody>
-    <tr>
-      <td><strong>Critical</strong></td>
-      <td>Bidirectional override <code>U+202E</code></td>
-      <td><code>1</code></td>
-      <td>Blocks affected deployment; the mixed-package probe exited <code>1</code></td>
-    </tr>
-    <tr>
-      <td><strong>Warning</strong></td>
-      <td>Zero-width space <code>U+200B</code></td>
-      <td><code>2</code> (only if no Critical)</td>
-      <td>Reported, but deploys; the Warning-only install exited <code>0</code></td>
-    </tr>
-    <tr>
-      <td><strong>Info</strong></td>
-      <td>Legitimate emoji sequence</td>
-      <td><code>0</code> (shown with <code>--verbose</code>)</td>
-      <td>Non-blocking</td>
-    </tr>
+    <tr><th scope="row">Critical</th><td>Bidirectional override <code>U+202E</code></td><td>1</td><td>Blocks the affected package; other packages can still install.</td></tr>
+    <tr><th scope="row">Warning</th><td>Zero-width space <code>U+200B</code></td><td>2</td><td>Reports and deploys.</td></tr>
+    <tr><th scope="row">Info only</th><td>A recognized legitimate emoji sequence</td><td>0</td><td>Doesn't block.</td></tr>
   </tbody>
 </table></div>
 <p>
-  Use <code>apm audit --file</code> for a standalone rules file or review document. This isolates the
-  character scan from project drift. The security fixture creates <code>critical.md</code> with a
-  benign <code>U+202E</code> marker and <code>warning.md</code> with <code>U+200B</code>.
-  No invisible characters are embedded in the chapter's code.
+  To try it, make two disposable UTF-8 files. Put <em>Benign marker</em> and a second line
+  containing the single code point <code>U+202E</code> in <code>critical.md</code>. In
+  <code>warning.md</code>, put <em>Benign</em>, a space, the single code point
+  <code>U+200B</code>, then <em> spacing marker</em>. Use an editor's Unicode insertion
+  feature. Typing the visible characters <code>U+200B</code> won't trigger the check.
 </p>
-<figure class="code-example" id="ch08-scan-file-controls"
-        data-fixture="backend/examples/updates/1.2/operations/verify.py::Probe.security"
-        data-probes="critical-scan warning-scan strip-preview strip clean-after-strip">
-  <figcaption>
-    Standalone scan and strip controls from the <code>security</code> suite. Comments record observed
-    exits, not a literal stdout transcript. Local, inert test text.
-    <span class="apm-version">apm v0.31.0</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-bash">apm audit --file critical.md                   # observed exit 1
-apm audit --file warning.md                    # observed exit 2
-apm audit --file critical.md --strip --dry-run  # observed exit 0; file unchanged
-apm audit --file critical.md --strip            # observed exit 0; marker removed
-apm audit --file critical.md                    # observed exit 0; clean rescan</code></pre>
+<figure class="code-example" id="ch08-scan-file-controls">
+  <figcaption>Scan two files, preview the removal, change only the disposable critical file and check it again. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-bash">apm audit --file critical.md                    # 1
+apm audit --file warning.md                     # 2
+apm audit --file critical.md --strip --dry-run  # 0, unchanged
+apm audit --file critical.md --strip            # 0, changed
+apm audit --file critical.md                    # 0, clean</code></pre>
+</figure>
+<p id="ch08-authorized-scan">
+  <code>--file</code> isolates the character scan. For a real package, fix the source: stripping
+  a generated copy doesn't change what the next install will read. Nor does scanning what will
+  deploy certify every file in a downloaded repository.
+</p>
+<figure class="code-example" id="ch08-installed-warning">
+  <figcaption>In a fresh Git copy of <code>backend/examples/updates/1.2/operations/repro</code> without its old lock, append the warning line to <code>package/.apm/instructions/library.instructions.md</code> before installing. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-bash">apm install
+apm audit -f json
+apm audit --ci --no-fail-fast -f json</code></pre>
 </figure>
 <p>
-  <strong>Warning-only is not automatically a CI failure.</strong> In a separate scratch copy of
-  <code>operations/repro</code>, the security suite adds a benign Warning marker to the source
-  instruction and generates a fresh lock through installation. The deployed content is flagged but
-  correctly hashed. Its bare audit exits <code>2</code>; its CI audit exits <code>0</code>.
-  Editing an already-deployed file instead would also introduce hash drift &mdash; a different test.
-  Here <code>-f json</code> selects machine-readable results, and <code>--no-fail-fast</code>
-  collects diagnostic coverage rather than stopping at the first failed check; neither disables a check.
-</p>
-<figure class="code-example" id="ch08-installed-warning"
-        data-fixture="backend/examples/updates/1.2/operations/verify.py::Probe.security; backend/examples/updates/1.2/operations/repro"
-        data-probes="warning-install warning-installed-bare warning-installed-ci">
-  <figcaption>
-    Installed Warning-only content with matching integrity records; <code>security</code> suite,
-    <code>warning-installed-bare</code>/<code>warning-installed-ci</code>.
-    Observed on <span class="apm-version">apm v0.31.0</span>.
-  </figcaption>
-  <pre tabindex="0"><code class="language-bash">apm install                              # observed exit 0; Warning content deployed
-apm audit -f json                        # observed exit 2
-apm audit --ci --no-fail-fast -f json      # observed exit 0</code></pre>
-</figure>
-<p>
-  Deployment authorization also determines scan scope. A cache is not a directory of universally
-  approved content. Package declarations and selected primitives determine what may enter a harness;
-  the scanner checks that deployable source set.
-</p>
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-authorized-scan"
-       data-fixture="operations-probes"
-       data-probes="scan-source-only-install scan-admissible-selected-skill scan-mixed-package-install">
-  <caption>Three inert OP08.1 controls that locate the scan boundary, observed on apm v0.31.0.</caption>
-  <thead>
-    <tr><th scope="col">Controlled input</th><th scope="col">Observed result</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Critical-class marker in an ordinary README outside the deployable primitives</td>
-      <td>Clean primitive installed; exit <code>0</code></td>
-    </tr>
-    <tr>
-      <td>Declared skill subset selects a clean skill, excluding a marker-bearing skill</td>
-      <td>Only the selected skill deployed; exit <code>0</code></td>
-    </tr>
-    <tr>
-      <td>One clean package and one with a Critical-bearing primitive</td>
-      <td>Clean package deployed, affected primitive withheld; overall exit <code>1</code></td>
-    </tr>
-  </tbody>
-</table></div>
-<p>
-  The last row is not an atomic all-or-nothing batch. Nor is a blocked deployment proof that no cache
-  or staging files were written. <code>--force</code> can bypass the Critical-finding block
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">install reference</a>);
-  it is an explicit break-glass exception, not normal remediation or a reason to run unsafe content.
-</p>
-<p>
-  For remediation, <code>--strip --dry-run</code> previews the selected file changes without writing
-  them. <code>--file</code> plus <code>--strip</code> rewrites the named file. Project-mode stripping
-  cleans deployed copies, not the package source: the probes observed the marker returning on frozen
-  restore. A durable fix changes the reviewed source or selects a clean upstream revision.
+  The three exits were <strong>0, 2, 0</strong>. Why did the last check pass? The
+  character was already present when the files were recorded. It is a warning, and the
+  deployed copies still agree with their recorded hashes. Keep the warning for review.
 </p>
 
-<h4 id="ch08-integrity">Pin: reproducibility records also detect tampering</h4>
+<h4 id="ch08-integrity">Change a copy after installation instead</h4>
 <p>
-  <a href="the-lockfile-and-reproducibility.html">Chapter 6</a>'s lockfile gives an integrity check a
-  reference point. Keep two hash contracts distinct: a package-tree <code>content_hash</code> covers
-  sorted relative paths and <strong>actual materialized bytes</strong>; deployed UTF-8 text hashes
-  normalize <strong>CRLF to LF</strong>. That normalization does not rewrite every source byte, and
-  different harness representations need not have identical hashes
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile specification</a>).
-  The CRLF-only control passed CI with unchanged lock bytes; an ordinary text edit did not.
+  Return to <a href="lifecycle.html#ch7-local-refresh">Anika's clean, refreshed checkout</a>.
+  This time append only <em>Personal note.</em> to the deployed
+  <code>.github/instructions/library.instructions.md</code>. No hidden characters at all.
 </p>
-<p>
-  The local <code>operations/repro</code> fixture has one dependency and Copilot, Claude, and Cursor
-  instruction projections. Its runner appends only <code>Benign fixture edit.</code> to a scratch
-  deployed instruction. This tests changed bytes without introducing a malicious instruction:
-</p>
-<figure class="code-example" id="ch08-deployed-drift"
-        data-fixture="backend/examples/updates/1.2/operations/repro; backend/examples/updates/1.2/operations/verify.py::Probe.repro"
-        data-probes="copilot-bare-drift copilot-ci-drift claude-bare-drift claude-ci-drift cursor-bare-drift cursor-ci-drift canonical-crlf-hashes">
-  <figcaption>
-    After the inert edit to <code>.github/instructions/library.instructions.md</code>: ordinary drift
-    is advisory in bare audit and a failure in CI. The <code>repro</code> suite also checks Claude
-    and Cursor. Observed on <span class="apm-version">apm v0.31.0</span>.
-  </figcaption>
-  <pre tabindex="0"><code class="language-bash">apm audit -f json                        # observed exit 0; ordinary drift reported
-apm audit --ci --no-fail-fast -f json      # observed exit 1; integrity/drift failure</code></pre>
+<figure class="code-example" id="ch08-deployed-drift">
+  <figcaption>Same checks, opposite problem: the text scans cleanly but the Copilot copy differs. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-bash">apm audit -f json
+apm audit --ci --no-fail-fast -f json
+apm install --frozen</code></pre>
 </figure>
-<p>
-  A hash mismatch establishes <em>change</em>, not its cause. Review the source and the lock together:
-  someone able to replace both content and its expected hash is not authenticated by that hash.
-  <code>apm install --frozen</code> remains a structural manifest/lock control with the bounded cases
-  discussed in <a href="the-lockfile-and-reproducibility.html">Chapter 6</a>, not a comprehensive
-  native-file integrity audit.
+<p id="ch08-audit-boundaries">
+  Ordinary audit reported a difference but exited 0. CI exited 1 with
+  <code>content-integrity</code> and <code>drift</code>. Frozen install also exited 1:
+  it named the mismatched hashes instead of overwriting the edit. Preserve useful changes,
+  then restore the recorded bytes or change the source through a reviewed refresh.
+  APM normalizes CRLF to LF for deployed UTF-8 text hashes; it doesn't require all harnesses
+  to receive identical bytes
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile specification</a>).
 </p>
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-audit-boundaries"
-       data-fixture="backend/examples/updates/1.2/operations/repro; backend/examples/updates/1.2/operations/hooks; operations-probes"
-       data-probes="ownership-invalid-bare ownership-invalid-ci scan-unrecorded-whole-bare scan-unrecorded-whole-ci hooks-user-entry-audit-ci hooks-owned-sidecar-drift-ci hooks-owned-sidecar-missing-ci">
-  <caption>Other audit results are not ordinary drift. Observed on apm v0.31.0 in OP07.2 and OP08.1&ndash;2.</caption>
-  <thead>
-    <tr><th scope="col">Controlled state</th><th scope="col">Bare audit</th><th scope="col">CI audit</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Invalid canonical deployment owner or active owner</td>
-      <td><code>1</code></td><td><code>1</code></td>
-    </tr>
-    <tr>
-      <td>Critical-class marker in an unrecorded governed file, whole-project audit</td>
-      <td><code>1</code></td><td><code>1</code></td>
-    </tr>
-    <tr>
-      <td>Unrelated user-owned hook added to merged Claude settings</td>
-      <td>Not exercised</td><td><code>0</code></td>
-    </tr>
-    <tr>
-      <td>APM-owned hook sidecar edited or missing</td>
-      <td>Not exercised</td><td><code>1</code></td>
-    </tr>
-  </tbody>
-</table></div>
-<p id="ch08-package-audit-scope"
-   data-fixture="backend/examples/updates/1.2/operations/repro; verify-ch08-ch09"
-   data-probes="scan-unrecorded-whole-bare scan-unrecorded-whole-ci scan-package-selector-canonical">
-  Ownership is part of the contract: not every edit to a shared native settings file is APM drift.
-  Also keep audit scope explicit. In an independent v0.31.0 rerun of the Critical control above,
-  <code>apm audit ./package -f json</code> scanned the dependency's three deployed files and
-  excluded the unrelated unrecorded marker, exiting <code>0</code>. The earlier
-  <code>_local/package</code> selector matched no deployed files; its green exit was not evidence
-  of a scoped scan. A whole-project claim needs a whole-project check. Check names and findings
-  are useful evidence; a fixed &ldquo;eight checks&rdquo; total is not an API.
+<p id="ch08-package-audit-scope">
+  On that same edit, <code>apm audit ./package -f json</code> scanned three instruction files
+  and exited 0. A package selector skips whole-project drift replay. Check the coverage as
+  well as the exit before using a result in a review.
 </p>
 
-<h4 id="ch08-mcp-depth">Withhold: distinguish direct from transitive MCP</h4>
+<h4 id="ch08-mcp-depth">Trace the connection back to its declaration</h4>
 <p>
-  MCP trust uses <strong>dependency-graph depth</strong>, not filesystem nesting. A package listed in
-  your manifest is direct, at depth <code>1</code>. A dependency of that package is transitive, at
-  depth <code>2</code>. &ldquo;A dependency declares this server&rdquo; therefore does not by itself
-  mean &ldquo;this is a transitive server.&rdquo; The
-  <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/consumer/install-mcp-servers.md" rel="noreferrer">MCP trust model</a>
-  distinguishes these choices.
+  A dependency listed in the root manifest is direct (depth one). Its own dependency is
+  transitive (depth two). That's a graph relationship, not a count of folders in the path.
+  An MCP server declared by a direct package isn't automatically a transitive server.
 </p>
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-mcp-depth-controls"
-       data-fixture="core-probes/projects/transitive; core-probes/projects/nested; core-probes/projects/nested-redeclared"
-       data-probes="ch3-direct-package-mcp-trusted ch3-nested-mcp-normal-cwd ch3-transitive-mcp-redeclared">
-  <caption>Configuration-only self-defined MCP controls, observed on apm v0.31.0; no server was launched.</caption>
-  <thead>
-    <tr><th scope="col">Declaration</th><th scope="col">Observed result</th></tr>
-  </thead>
+<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-mcp-depth-controls">
+  <caption>Which question to ask at each edge of Meridian's local rehearsal.</caption>
+  <thead><tr><th scope="col">Declaration</th><th scope="col">Review</th></tr></thead>
   <tbody>
-    <tr>
-      <td>Server supplied by a direct package dependency, depth <code>1</code></td>
-      <td>Trusted by the depth rule and configured; install exit <code>0</code></td>
-    </tr>
-    <tr>
-      <td>Self-defined server supplied at depth <code>2</code>, not re-declared by the consumer</td>
-      <td>Candidate withheld with re-declaration guidance; ordinary skills installed; exit <code>0</code></td>
-    </tr>
-    <tr>
-      <td>Consumer explicitly re-declares the named server in <code>dependencies.mcp</code></td>
-      <td>Named server configured; the transitive-candidate warning still appeared; exit <code>0</code></td>
-    </tr>
+    <tr><th scope="row">Root <code>dependencies.mcp</code></th><td>The project chose this connection. Review the actual command or URL, credentials, arguments and targets.</td></tr>
+    <tr><th scope="row">Direct package</th><td>The special depth-two rule doesn't apply. A self-defined server can still be held by the executable gate below.</td></tr>
+    <tr><th scope="row">Pack &rarr; tools &rarr; <code>local-fetch</code></th><td>In the local test, the lock showed <code>depth: 2</code>. Both packages supplied instructions, but APM parked the unapproved self-defined server and wrote no connection.</td></tr>
   </tbody>
 </table></div>
 <p>
-  The headline is <strong>withholding, not a build break</strong>. Re-declaration makes one capability
-  a reviewable manifest decision. The documented <code>--trust-transitive-mcp</code> alternative
-  opts into transitive self-defined servers for that invocation; it is broader and does not add the
-  same explicit manifest entry. Prefer the narrow, reviewed declaration. A warning alone does not
-  prove the server is absent: another authorized declaration may have configured it.
-  These controls do not establish the behavior of every registry-resolved or private-source MCP path.
+  A transitive server that defines its own command, selects its own registry or overrides
+  configuration needs special trust. A plain registry reference isn't the same case. If the
+  team needs a connection, one option is to declare the reviewed definition directly in its
+  manifest. Another is to review the supplying package and record its content-bound approval
+  in <code>apm.yml</code>. A grant and an entry in the lock are different records.
 </p>
 <p>
-  Inspect the correct destination. Copilot CLI and VS Code MCP are separate targets in this release:
+  The one-run <code>--trust-transitive-mcp</code> option isn't a team decision. It doesn't
+  persist approval, defeat a deny or replace a changed pin. CI can reject an installation that
+  admitted the server without manifest approval. A legacy <code>mcp: true</code> doesn't
+  satisfy the special transitive check either. See
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/approve.md#pinned-approvals" rel="noreferrer">pinned approvals</a>
+  and the <a href="https://github.com/microsoft/apm/blob/v1.0.0/src/apm_cli/security/trust.py" rel="noreferrer">admission order</a>.
 </p>
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-mcp-paths"
-       data-fixture="backend/examples/updates/1.2/operations/mcp"
-       data-probes="mcp-install mcp-restore">
-  <caption>Native paths observed in the inert MCP fixture on apm v0.31.0, OP08.3.</caption>
-  <thead>
-    <tr><th scope="col">Runtime</th><th scope="col">Project file</th><th scope="col">Container</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Copilot CLI</td><td><code>.github/mcp.json</code></td><td><code>mcpServers</code></td></tr>
-    <tr><td>VS Code</td><td><code>.vscode/mcp.json</code></td><td><code>servers</code></td></tr>
-    <tr><td>Claude Code</td><td><code>.mcp.json</code></td><td><code>mcpServers</code></td></tr>
-  </tbody>
-</table></div>
-<aside class="callout callout-warn" id="ch08-mcp-audit-limit"
-       data-fixture="backend/examples/updates/1.2/operations/mcp"
-       data-probes="mcp-edited-native-ci mcp-missing-native-audit-ci frozen-mcp-missing-native-file frozen-mcp-native-changed frozen-mcp-manifest-changed">
-  <h3>Coverage limit: native MCP bytes are not fully audited</h3>
+<p>
+  There's a second question if an organization policy is active. In 1.0 even a policy that
+  says nothing about MCP expects transitive servers in <code>mcp.allow</code> unless the
+  effective policy explicitly sets <code>mcp.trust_transitive: true</code>. This includes
+  plain registry references. A warning policy reports the policy violation. In a fresh copy
+  of the same graph, adding a blocking policy with only a target allow-list stopped the
+  install outright. The error named <code>local-fetch</code>. With
+  <code>mcp.allow: [local-fetch]</code> in the policy, install succeeded but the server
+  stayed parked. Listing a name doesn't grant executable consent, and granting consent
+  can't overrule a blocking policy.
+  <a href="governance-and-policy.html">Chapter 9</a> shows how to find the deciding policy.
+</p>
+
+<h4 id="ch08-mcp-paths">One connection, two readers</h4>
+<p>
+  On an upgrade from 0.31, preview with <code>apm install --dry-run</code> before opening the
+  workspace. Review moves from <code>.github/mcp.json</code> and <code>.vscode/mcp.json</code>.
+  Copilot CLI and Claude Code now share the project's root <code>.mcp.json</code>.
+  A Copilot <code>tools</code> allow-list doesn't restrict Claude. Cursor still has its own
+  <code>.cursor/mcp.json</code>. APM migrates entries it wrote and identifies edited ones
+  that stay behind. Check both the old and new locations, including static environment values
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/install-mcp-servers.md" rel="noreferrer">MCP migration and collisions</a>).
+</p>
+<p>
+  In manifest MCP settings, replace old <code>&lt;VAR&gt;</code> placeholders with
+  <code>${VAR}</code> before upgrading. APM refuses the old syntax at the root before writing;
+  when a dependency supplies it, APM holds back that server and warns. In a test with a
+  harmless label, <code>${DEMO_NAME}</code> stayed that way in <code>.mcp.json</code> but
+  became <code>${env:DEMO_NAME}</code> in Cursor. Let the runtime supply the secret
+  and review the generated representation for each target
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/mcp-variable-compatibility.md" rel="noreferrer">variable compatibility</a>).
+</p>
+<aside class="callout callout-warn" id="ch08-mcp-audit-limit">
+  <h3>Read the failed check, not just the replay summary</h3>
   <p>
-    In the v0.31.0 MCP-only control, deleting a native config file or editing its arguments still
-    produced CI-audit exit <code>0</code>. Frozen install restored the missing file but left edited
-    native arguments unchanged. Changing the <em>manifest</em> arguments without updating the lock
-    did fail frozen install. Those are different comparisons, not contradictory exit codes.
-    The MCP ownership records had null content hashes, rather than deployed-text hash coverage.
-    Inspect native configuration directly; neither audit nor installation is a server health test
-    (<a href="#ch08-evidence">OP06.2 and OP08.3 evidence</a>).
+    In a fresh Git copy of <code>backend/examples/updates/1.2/operations/mcp</code>, set
+    <code>targets: [copilot, claude, cursor]</code> and leave out the historical lock.
+    Install and CI audit passed. In the shared <code>.mcp.json</code> alone, we changed
+    the dummy command to <code>edited-not-a-real-server</code>. The replay summary said
+    <code>No drift detected</code>, yet <code>native-mcp-drift</code> failed CI with exit 1.
+    Reinstalling in CI preserved the conflict and named both Copilot and Claude.
+  </p>
+  <p>
+    Save the edit and resolve that entry deliberately: rename your connection if you need
+    both, or restore the reviewed entry and check again. Don't delete a shared file to fix
+    one key. None of these tests establishes that a server starts or is safe to use.
   </p>
 </aside>
 
-<h4 id="ch08-executable-consent">Gate: executable approval is a separate decision</h4>
+<h4 id="ch08-executable-consent">Turn a request to run code into a reviewable decision</h4>
 <p>
-  The broad <strong>Executable Trust Gate</strong> is opt-in through an
-  <code>executables:</code> block &mdash; even <code>executables: {}</code> &mdash; or applicable
-  organization executable policy. Its documented scope is dependency hooks, <code>bin/</code>,
-  self-defined MCP, and canvas extensions. Text primitives are outside this particular approval gate,
-  <em>not</em> free of behavioral risk. Their scanning and review still matter
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/cli/approve.md" rel="noreferrer">approval reference</a>).
+  The broad executable gate remains <strong>opt-in</strong>. A project
+  <code>executables:</code> block, even <code>{}</code>, or a non-empty organization
+  executable policy enables it. Without that gate, don't assume every dependency hook
+  waits for consent. With it, unapproved dependency hooks, self-defined MCP servers, LSP
+  servers, <code>bin/</code> executables and canvas extensions can be parked. Text
+  instructions and the project's own local content don't wait for that grant.
 </p>
 <p>
-  Use <code>apm approve --list</code> and <code>apm policy explain</code> to inspect deciding layers;
-  use <code>apm approve</code> or <code>apm deny</code> to record a reviewed decision. This asks which
-  executable kinds a dependency may supply, whereas MCP depth asks whether the capability was
-  directly chosen or inherited. Keep the mechanisms separate.
+  Under the gate, organization, user and project denies take precedence. For an item with
+  a pin, a project pin takes priority over a user pin; a mismatch parks the changed
+  definition. A personal grant isn't the team's evidence. A project approval writes the
+  manifest and can turn on the gate for <em>other</em> packages for the first time.
+  Check the entire pending list before changing it
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/approve.md" rel="noreferrer">approval and precedence</a>).
 </p>
-<aside class="callout callout-warn" id="ch08-local-gate-limit"
-       data-fixture="backend/examples/updates/1.2/operations/trust; operations-probes"
-       data-probes="trust-explain-canonical trust-mcp-only-list trust-audit-ci trust-approved-audit-ci">
-  <h3>Observed limitation: a blocked decision did not withhold local MCP</h3>
+<aside class="callout callout-info" id="ch08-local-gate-limit">
+  <h3>What changed since the earlier local test?</h3>
   <p>
-    With <code>executables: {}</code>, the direct local test package's hooks were parked, but its
-    self-defined MCP was configured even while inspection reported <code>mcp[x:default-deny]</code>.
-    An MCP-only control reproduced that mismatch and audited <code>0</code>. The hook-bearing
-    fixture instead audited <code>1</code> because replay incorrectly expected the parked hooks.
-    The <a href="#ch08-trust-initial">worked example</a> preserves both findings. This is a known
-    v0.31.0 local-path limitation, not proof that every remote package behaves identically and not
-    a successful demonstration that all executable MCP was withheld.
+    With APM 0.31.0 on 2026-09-16 the direct local control below reported a blocked server
+    but still configured it. In the 1.0.0 rerun both the hook and server stayed out of
+    the harness files, the instructions arrived and the CI audit passed. Keep comparing
+    the decision with the files. In the separate depth-two test, with the broad gate off,
+    <code>approve --pending</code> labelled the server <code>deployed: no executables policy</code>
+    even though the transitive check had parked it. The label alone is not an inventory.
   </p>
 </aside>
-
-<aside class="callout callout-info" id="ch08-lifecycle-boundary"
-       data-fixture="backend/examples/updates/1.2/operations/hooks; backend/examples/updates/1.2/operations/lifecycle"
-       data-probes="hooks-install lifecycle-trust lifecycle-other-edit-keeps-trust lifecycle-subtree-edit-revokes lifecycle-install-dry-run lifecycle-update-dry-run lifecycle-uninstall-dry-run update-preview-kill-switch">
-  <h3>Native hooks and APM lifecycle scripts have separate consent</h3>
+<aside class="callout callout-info" id="ch08-lifecycle-boundary">
+  <h3>Who triggers the command?</h3>
   <p>
-    Native hooks are callbacks a <em>harness</em> can trigger. In the harmless hook fixture, APM
-    deployed a Copilot <code>.github/hooks/package-notice.json</code> and merged Claude settings
-    with an APM-owned <code>.claude/apm-hooks.json</code> sidecar; it did not start a harness or run
-    the callback. This is why the <a href="#ch08-audit-boundaries">ownership checks</a> distinguish
-    an unrelated user hook from an altered APM contribution
-    (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/producer/author-primitives/hooks-and-commands.md" rel="noreferrer">native hook reference</a>).
+    A harness can trigger a native hook. APM itself can trigger a project
+    <code>lifecycle:</code> command during a package operation. Project lifecycle trust is
+    bound separately to that subtree. Changing it requires a new decision. These exercises
+    use <code>APM_NO_SCRIPTS=1</code> in the child environment and no harness
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/lifecycle.md" rel="noreferrer">lifecycle scripts</a>).
   </p>
   <p>
-    APM <code>lifecycle:</code> commands are different: APM can execute them during package operations.
-    Project scripts have a separate <code>apm lifecycle trust</code> consent gate bound to the
-    lifecycle subtree; changing that subtree revoked trust, while editing unrelated metadata did not.
-    In the benign event-recorder probes, trusted <code>update --dry-run</code> and uninstall preview
-    ran pre-events. Install preview did not. The process environment setting
-    <code>APM_NO_SCRIPTS=1</code> suppressed the tested update-preview events. Do not read every
-    &ldquo;dry run&rdquo; as &ldquo;no code can execute&rdquo;
-    (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/enterprise/lifecycle-scripts.md" rel="noreferrer">lifecycle reference</a>;
-    <a href="#ch08-evidence">OP07.3 probes</a>).
-  </p>
-  <p>
-    The documented Windows admin discovery path is
-    <code>%ProgramData%\APM\policy.d\*.json</code>, not an organization
-    <code>apm-policy.yml</code> location. That admin path is source-inspected; no machine policy
-    was created or executed for these examples.
+    During migration inspect shared hook settings at the entry level. Preserve unrelated
+    user hooks. APM 1.0 no longer writes Windsurf hooks; the next install removes its own
+    entries from <code>.windsurf/hooks.json</code> and keeps yours. That change concerns
+    hooks, not the entire target
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/CHANGELOG.md#100---2026-12-18" rel="noreferrer">1.0 breaking changes</a>).
   </p>
 </aside>
-
-<h4 id="ch08-bin-consent">Plugin bin: invocation consent does not imply deployment</h4>
-<p>
-  Do not turn the broad gate's opt-in status into &ldquo;all executables deploy unconditionally.&rdquo;
-  Plugin <code>bin/</code> has additional explicit invocation consent. The v0.31.0 project-scope
-  probes observed:
-</p>
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch08-bin-controls" data-fixture="operations-probes"
-       data-probes="bin-project-default bin-project-trust-explicit bin-project-no-trust-explicit bin-project-frozen">
-  <caption>Project-scope bin consent outcomes, OP08.3; observed on apm v0.31.0 without running an executable.</caption>
-  <thead>
-    <tr><th scope="col">Invocation condition</th><th scope="col">Observed outcome</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Noninteractive default</td><td>Exit <code>0</code>; bin executables skipped as not trusted</td></tr>
-    <tr><td>Explicit <code>--trust-bin</code></td><td>Exit <code>0</code>; diagnostic said global scope was needed for Claude Code bin deployment</td></tr>
-    <tr><td><code>--no-trust-bin</code> or the tested frozen invocation</td><td>Exit <code>0</code>; no bin deployment</td></tr>
-  </tbody>
-</table></div>
-<p>
-  Actual global/user-scope deployment and its permissions were <strong>not exercised</strong>.
-  Do not widen scope merely to make a test appear successful. The
-  <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">target contract</a>
-  also says invocation consent cannot override policy denial. Neither a consent flag nor an
-  exit <code>0</code> is proof that a binary was installed or is safe to run.
+<h4 id="ch08-bin-consent">A grant isn't a deployment</h4>
+<p id="ch08-bin-controls">
+  Marketplace plugin <code>bin/</code> deployment is limited to user scope with the Claude
+  target. Noninteractive and frozen runs skip it by default; an invocation choice can't
+  override a policy deny. A native plugin installed whole also has a different approval
+  unit: a fingerprint over the plugin root, not a collection of individual hook permissions.
+  Review the whole plugin and its registration. Don't widen the installation scope to
+  get past a diagnostic
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">install options</a>).
 </p>
           </div>
         </section>
         <section class="chapter-section" data-section="when-to-use-pitfalls">
           <h2 id="when-to-use-pitfalls"><a class="anchor-link" href="#when-to-use-pitfalls" aria-label="Link to When to use / pitfalls section">When to use / pitfalls</a></h2>
           <div class="section-content" data-content-slot="when-to-use-pitfalls">
-<h3>Getting the boundaries right</h3>
-<p>
-  Use a check for the question it can actually answer. Rely on the install scan before authorized
-  deployment, audit recorded state after materialization, and review each capability before granting
-  consent. Do not substitute a green command for inspection of the relevant output.
-</p>
-
-<aside class="callout callout-warn" id="ch08-audit-pitfall"
-       data-fixture="backend/examples/updates/1.2/operations/repro; operations-probes"
-       data-probes="drift-copilot-bare drift-copilot-ci ownership-invalid-bare ownership-invalid-ci public-cold-ci public-cold-offline-ci">
-  <h3>Pitfall: treating every audit result as the same kind of gate</h3>
+<h3>What to request in a review</h3>
+<aside class="callout callout-warn" id="ch08-approval-identity">
+  <h3>Ask for the definition, not a friendly name</h3>
   <p>
-    Bare audit is advisory for <em>ordinary deployed-file drift</em>, not for every failure:
-    invalid ownership failed both modes. Use <code>apm audit --ci</code> for the tested
-    instruction-integrity gate, but remember that correctly hashed Warning-only content passed CI
-    and native MCP bytes have a <a href="#ch08-mcp-audit-limit">coverage limit</a>.
-    A clean instruction fixture is not a universal clean-CI guarantee for hooks, MCP, or plugins.
+    Identify the selected source, including any root replacement. Use the canonical package
+    key from the pending list rather than guessing from a display name. Ordinary approval
+    keys are version-blind. Each approved hook file and self-defined MCP server can instead
+    be pinned to the content that matters. A version suffix in a listing isn't that pin.
   </p>
   <p>
-    Audit is not necessarily offline either. Cold CI replay can hydrate lock-pinned content in scratch
-    without rewriting the checkout; the public-source control failed when hydration was unavailable,
-    rather than producing a harmless green skip. Protect the required job's command, environment,
-    and policy inputs as well as selecting <code>--ci</code>. The operational wiring belongs to
-    <a href="enterprise-at-fleet-scale.html">Chapter 11</a>.
+    For an MCP server, compare the transport, command, arguments, working directory,
+    environment references, headers, URL and tool selection. For a hook, read the descriptor,
+    scripts and copied helpers, including nested package metadata and the Node module type.
+    A pin doesn't cover code downloaded later at runtime. Older hook pins from before 0.38
+    covered less and can show a one-time change. Review the additional inputs; don't
+    mechanically renew the grant
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/src/apm_cli/security/trust_fingerprint.py" rel="noreferrer">fingerprint inputs</a>).
   </p>
 </aside>
-
-<aside class="callout callout-warn" id="ch08-approval-identity"
-       data-fixture="backend/examples/updates/1.2/operations/trust; operations-probes"
-       data-probes="trust-display-name-not-authority trust-approve-canonical trust-version-change-install trust-version-change-list">
-  <h3>Pitfall: a friendly name or version suffix is not the approval boundary</h3>
+<aside class="callout callout-warn" id="ch08-audit-pitfall">
+  <h3>Don't use a green job as a permission slip</h3>
   <p>
-    APM v0.31.0 accepted both the local selector <code>./package</code> and the fixture's
-    <code>friendly-display-name</code> alias, then persisted the
-    <a href="#ch08-canonical-grant">canonical dependency key</a>. In a two-package control, identical
-    self-asserted names and versions did not make the packages one authority: approving
-    <code>./one</code> did not approve <code>./two</code>.
-  </p>
-  <p>
-    Do not infer per-release consent from an ordinary key such as <code>./package#1.0.0</code>.
-    Changing that local dependency's version to <code>1.1.0</code> left the original grant in place,
-    and inspection still reported <code>project-allow</code>. Review updates accordingly.
-    The documented local-bundle identity is different: its approval key binds a digest.
-    This local-path test is not a bundle-approval test, and neither kind of key authenticates the
-    publisher (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/cli/approve.md" rel="noreferrer">approval contract</a>;
-    <a href="#ch08-evidence">OP08.3 observations</a>).
+    A CI audit can pass because the server was withheld. It can also pass with warnings.
+    Ask for the named checks, the policy source, the pending definitions and the native
+    entries. Keep the old and proposed copies available until the review is complete.
   </p>
 </aside>
-
-<aside class="callout callout-warn" id="ch08-installer-trust"
-       data-fixture="operations-probes/authenticode.json; apm-native/provenance.json"
-       data-probes="authenticode.json">
-  <h3>An installer checksum is not a publisher signature</h3>
+<aside class="callout callout-warn" id="ch08-installer-trust">
+  <h3>Don't transfer trust between artifacts</h3>
   <p>
-    The <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/CHANGELOG.md" rel="noreferrer">release notes</a>
-    describe signing work, and the
-    <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/getting-started/installation.md" rel="noreferrer">installation sources</a>
-    describe checksum-verifying native installers. Those channel-level statements are not a
-    signature inspection of the file you actually run.
-  </p>
-  <p>
-    For this edition's exact official <code>apm-windows-x86_64.zip</code>, the archive matched its
-    publisher-provided SHA-256 sidecar. But Windows <code>Get-AuthenticodeSignature</code> reported
-    <strong><code>NotSigned</code>, with no signer</strong> for the enclosed v0.31.0
-    <code>apm.exe</code>, whose SHA-256 was
-    <code>0712ec0bab35fbc5ed995641097878641e8ebfa6c6576c64cde0aedba5c095c2</code>.
-    That executable was not demonstrated to be signed; do not transfer a release-note claim to it.
-    This result also does not establish the signature status of every other distribution artifact.
-  </p>
-  <p>
-    Archive checksums, executable signatures, and <em>agent-package</em> publisher authentication
-    are separate claims. Neither the checksum match nor the signature inspection establishes
-    agent-package signing, SLSA provenance, benign instructions, or a runtime sandbox
-    (<a href="#ch08-evidence">recorded binary provenance and Authenticode result</a>).
+    Checking the <a href="https://github.com/microsoft/apm/releases/tag/v1.0.0" rel="noreferrer">CLI release</a>
+    archive against its published checksum checks those archive bytes. It doesn't authenticate
+    the publisher of a package you install later. A clean character scan doesn't validate
+    the advice in a prompt, and APM doesn't sandbox a process. Limit the account, filesystem
+    access and network destinations at runtime too.
   </p>
 </aside>
-
-<p>
-  Keep credential authority separate too. In the registry probes, a user/project destination-binding
-  mismatch withheld credentials but could still permit an <em>anonymous</em> request; it did not
-  universally block network access. Authentication over HTTP was refused. These tests used only a
-  public non-credential marker. Do not put secrets in manifests or locks, and do not assume a
-  placeholder in one native MCP file proves no plaintext was materialized elsewhere
-  (<a href="#ch08-evidence">OP08.3 and core MCP observations</a>).
-</p>
-<p>
-  When a control reports a limit, keep it visible. Do not disable drift checking, broaden trust,
-  or switch to global installation just to produce a clean exit. Review the dependency, inspect
-  the relevant native files and lock records, and retain harness-level restrictions.
-</p>
           </div>
         </section>
         <section class="chapter-section" data-section="worked-example">
           <h2 id="worked-example"><a class="anchor-link" href="#worked-example" aria-label="Link to Worked example section">Worked example</a></h2>
           <div class="section-content" data-content-slot="worked-example">
-<h3>Meridian reviews a transitive tool into the open</h3>
+<h3>Meridian rehearses a refusal</h3>
 <p>
-  Back to the beat. Meridian's staff engineer adds <code>checkout-review-pack</code> at
-  <code>v0.3.0</code>. The pack is useful markdown, but it depends on <code>checkout-review-tools</code>,
-  which declares <code>local-fetch</code>. The <a href="#ch08-mcp-depth-controls">depth-two control</a>
-  demonstrates the withhold-with-warning boundary: useful package content can install while that
-  self-defined MCP candidate is withheld.
-  <span class="needs-network">needs network</span>
-  <strong><code>SKIPPED-needs-network</code>:</strong> the private
-  <code>meridian-finance/checkout-review-pack</code> fetch needs unavailable private repository
-  authorization; it is not an executed production transcript.
+  The transitive rule protected Meridian's particular graph. What if someone later moves
+  the tools package into the direct dependency list? Let's remove depth from the equation
+  and test the wider executable gate. Copy <code>backend/examples/updates/1.2/operations/trust</code>
+  into a fresh Git repository, including <code>package/.apm/</code> but excluding the old lock.
+  The files below are already there. The hook contains only an echo; don't open a harness.
 </p>
-<p>
-  Meridian reviews the tool and makes <code>v0.3.1</code>'s decision explicit: re-declare the reviewed
-  <code>local-fetch</code> connection in the consumer's <code>dependencies.mcp</code>, rather than
-  blanket-trusting transitive servers. Then inspect the native destinations and lock records.
-  If the review rejects the capability, remove the unwanted dependency instead of granting consent.
-  Either way, <a href="the-context-problem.html">Chapter 1</a>'s invisible capability has become a
-  decision the team can review.
-</p>
-
-<h4>1. Use a direct local control to test the other gate</h4>
-<p>
-  The following is deliberately a <strong>direct dependency</strong> control, not a recreation of
-  Meridian's private depth-two graph. The complete v0.31.0 <code>operations/trust</code> fixture contains two
-  manifests, an ordinary instruction, and a hook whose only command is a harmless echo.
-  Its MCP command is intentionally nonexistent. No harness or MCP server is started.
-</p>
-<figure class="code-example" id="ch08-trust-consumer"
-        data-fixture="backend/examples/updates/1.2/operations/trust/apm.yml"
-        data-probes="parked-hook-install parked-decision parked-hook-audit-replay">
-  <figcaption>
-    Consumer <code>apm.yml</code> from the local <code>trust</code> fixture. The empty executable block
-    opts into the broad gate; it does not certify withholding. Observed
-    <span class="apm-version">apm v0.31.0</span>.
-  </figcaption>
+<figure class="code-example" id="ch08-trust-consumer">
+  <figcaption>Root <code>apm.yml</code>: the empty block opts in without granting a single permission. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre tabindex="0"><code class="language-yaml">name: operations-trust
 version: 1.0.0
 targets: [copilot, claude]
@@ -812,14 +509,8 @@ dependencies:
 includes: auto
 executables: {}</code></pre>
 </figure>
-<figure class="code-example" id="ch08-trust-package"
-        data-fixture="backend/examples/updates/1.2/operations/trust/package/apm.yml"
-        data-probes="parked-hook-install parked-decision parked-hook-audit-replay">
-  <figcaption>
-    The dependency's <code>package/apm.yml</code>, alongside its existing <code>.apm/</code> fixture
-    files. This self-defined entry configures a connection without executing it.
-    Observed <span class="apm-version">apm v0.31.0</span>.
-  </figcaption>
+<figure class="code-example" id="ch08-trust-package">
+  <figcaption>Direct dependency <code>package/apm.yml</code>: a self-defined, inert connection alongside an instruction and a hook. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre tabindex="0"><code class="language-yaml">name: friendly-display-name
 version: 1.0.0
 dependencies:
@@ -829,122 +520,64 @@ dependencies:
       transport: stdio
       command: operations-trust-not-a-real-server</code></pre>
 </figure>
-
-<h4>2. Compare the decision with the files</h4>
-<p>
-  In the isolated noninteractive test, installation returned success. Inspection reported
-  <code>default-deny</code> for both executable kinds. That was not the final deployment state:
-</p>
-<figure class="code-example" id="ch08-trust-initial"
-        data-fixture="backend/examples/updates/1.2/operations/trust; backend/examples/updates/1.2/operations/verify.py::Probe.trust_limit"
-        data-probes="parked-hook-install parked-decision trust-explain-canonical parked-hook-audit-replay">
-  <figcaption>
-    Decision/output comparison in <code>trust-limit</code>, with the OP08.3 explanation probe.
-    <strong>Known local-path limitation</strong>, not an audit-clean pre-approval example.
-    <span class="apm-version">apm v0.31.0</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-bash">apm install                              # observed exit 0
-apm approve --list                        # hooks and MCP report default-deny
-apm policy explain ./package              # verdict: blocked for both kinds
-apm audit --ci --no-fail-fast -f json      # observed exit 1; parked-hook replay failure</code></pre>
-</figure>
-<ul>
-  <li>The instruction deployed; the unapproved hook did not.</li>
-  <li>
-    The inspected <code>.github/mcp.json</code> nevertheless contained the local
-    <code>operations-trust-fixture</code> connection. The lock recorded MCP configuration even
-    while the dependency's <code>exec_status</code> was <code>gated_pending_approval</code>.
-  </li>
-  <li>
-    CI replay incorrectly expected the parked hooks, reporting <code>unintegrated</code> for
-    <code>.claude/apm-hooks.json</code>, <code>.claude/settings.json</code>, and
-    <code>.github/hooks/package-notice.json</code>.
-  </li>
-</ul>
-<p>
-  These are two upstream limitations: MCP output disagreed with the executable decision, and
-  parked-hook replay failed. They are not network skips. The separate MCP-only control's clean
-  audit also means that &ldquo;CI passed&rdquo; cannot prove this approval boundary was enforced.
-</p>
-
-<h4>3. Record reviewed consent, without disguising the limitation</h4>
-<p>
-  For this inspected inert fixture only, the approval control records consent and reinstalls.
-  It demonstrates how the approved state is represented; approving an unwanted real dependency
-  merely to silence an audit failure would be the wrong response.
-</p>
-<figure class="code-example" id="ch08-trust-approved"
-        data-fixture="backend/examples/updates/1.2/operations/trust; backend/examples/updates/1.2/operations/verify.py::Probe.trust_limit"
-        data-probes="canonical-approval approved-install approved-audit">
-  <figcaption>
-    Canonical local-path approval followed by installation and audit; all three returned
-    <code>0</code> in the inert <code>trust-limit</code> control.
-    <span class="apm-version">apm v0.31.0</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-bash">apm approve ./package
-apm install
+<figure class="code-example" id="ch08-trust-initial">
+  <figcaption>Inspect without granting. <code>--pending</code> shows items; <code>--list</code> and <code>explain</code> show decisions. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-bash">apm install
+apm approve --pending
+apm approve --list
+apm policy explain ./package
 apm audit --ci --no-fail-fast -f json</code></pre>
 </figure>
-<figure class="code-example" id="ch08-canonical-grant"
-        data-fixture="backend/examples/updates/1.2/operations/trust"
-        data-probes="trust-display-name-not-authority trust-approve-canonical trust-approved-list canonical-approval">
-  <figcaption>
-    Resulting <code>apm.yml</code> excerpt: the persisted grant uses the canonical dependency
-    identity, not its friendly display name. Observed <span class="apm-version">apm v0.31.0</span>.
-  </figcaption>
-  <pre tabindex="0"><code class="language-yaml">executables:
-  allow:
-    ./package#1.0.0:
-      hooks: true
-      mcp: true</code></pre>
+<p id="ch08-trust-approved">
+  All five commands exited 0. What was approved? <strong>Nothing.</strong>
+  <code>default-deny</code> applied to both kinds. Compare
+  <code>.github/instructions/notice.instructions.md</code> and <code>.claude/rules/notice.md</code>
+  with the absent hook registrations and absent <code>.mcp.json</code>. The descriptor
+  in <code>apm_modules/</code> is a source copy, not an active hook.
+</p>
+<p id="ch08-canonical-grant">
+  The pending key was <code>./package</code>, not <code>friendly-display-name</code>.
+  A maintainer who later authorizes a package should review the generated
+  <code>executables.allow</code> diff: the hook's relative path and the server's name
+  identify separate items with full <code>sha256:</code> fingerprints. A short digest
+  printed for review is not a grant to paste into YAML. Here we keep the empty block.
+</p>
+<h4>What if only an imported helper changes?</h4>
+<p>
+  Use a second fresh copy, this time of <code>backend/examples/updates/1.2/operations/hooks</code>
+  without its old lock. Add <code>executables: {}</code> to the root manifest. Run the
+  first two lines. Then append a blank line and <code>// Reviewed text-only change.</code>
+  to <code>package/.apm/hooks/helper.mjs</code> only. Leave <code>notice.json</code> and
+  <code>notice.mjs</code> alone.
+</p>
+<figure class="code-example" id="ch08-trust-reproduction">
+  <figcaption>Compare a pending definition before and after a helper edit. The frozen refusal is intentional; run the commands individually. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-bash">apm install
+apm approve --pending
+# Edit only helper.mjs as described above.
+apm update --dry-run --verbose
+apm install --frozen
+# Only in this exercise: accept the reviewed local source change.
+apm update --yes
+apm approve --pending
+apm audit --ci --no-fail-fast -f json</code></pre>
 </figure>
 <p>
-  Approval inspection now reported <code>project-allow</code>. A separate denial control reported
-  <code>project-deny</code> and reproduced the parked-hook replay failure. Deny ceilings remain part
-  of the intended trust ladder, but a decision label is not a substitute for observing deployment.
-  The clean approved control does not erase the pre-approval defect.
+  Look for <code>hooks: ~notice</code> in the preview. Frozen install refuses the changed
+  local snapshot. Compare the two short hook fingerprints: the descriptor didn't change,
+  but the file it launches imports a helper that did. In our run the fingerprint went from
+  <code>42300653</code> to <code>cb0092a3</code>. Both said <code>not approved</code>.
+  The lock and the cached helper changed even though the update ended with
+  <code>No dependency changes were applied.</code> Check the files. Meridian can now
+  explain why the review question shipped while the new capability didn't.
 </p>
-
-<h4>4. Reproduce the boundary without starting a service</h4>
-<p>
-  Use the complete fixture runner, not an install in this book's root. It requires Python 3.10+,
-  PyYAML 6, and an already prepared absolute APM 0.31.0 executable. It copies fixtures into a new
-  short scratch directory, isolates HOME/config/cache, removes inherited credentials, and records
-  results there. Self-defined MCP conflict detection can still attempt a registry identity lookup;
-  these probes bound it to an unavailable loopback endpoint with short timeouts. They do not
-  demonstrate that MCP configuration is intrinsically network-free.
-</p>
-<figure class="code-example" id="ch08-trust-reproduction"
-        data-fixture="backend/examples/updates/1.2/operations/verify.py"
-        data-probes="fixture-verification/trust-limit.json parked-hook-install parked-hook-audit-replay canonical-approval approved-audit">
-  <figcaption>
-    Reproduction entry point for the recorded <code>trust-limit</code> suite. Run from the book
-    checkout; APM operations run only in scratch. The suite reproduces a known failure, not a
-    successful MCP-withholding guarantee. <span class="apm-version">apm v0.31.0</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-powershell">$Apm = '&lt;absolute path to the prepared APM 0.31.0 executable&gt;'
-python .\backend\examples\updates\1.2\operations\verify.py --apm $Apm --suite trust-limit</code></pre>
-</figure>
-<p>
-  The same runner provides the <code>security</code>, <code>repro</code>, and <code>hooks</code>
-  controls cited earlier. Those use only inert markers, ordinary text edits, or unexecuted harmless
-  hook definitions. None of this exercise requires a real server, credentials, global installation,
-  or an agent session.
-</p>
-
 <aside class="leader-callout">
   <h3>For engineering leaders</h3>
   <p>
-    Security by default changes the rollout conversation: an inherited MCP connection is a
-    <strong>capability grant</strong>, not just more markdown. Meridian makes the intended grant
-    reviewable in a manifest diff and checks the actual installed state. Measure those artifacts,
-    not merely green install counts. Scanning authorized content, locking source identity, and
-    detecting changed deployments are useful controls, but the local MCP and parked-hook findings
-    show why release-specific coverage matters. Budget for harness runtime permissions and endpoint
-    controls as complements, not replacements. Neither hashes nor an installer-channel signing
-    claim proves a trustworthy agent-package publisher.
-    <a href="governance-and-policy.html">Chapter 9</a> turns reviewed choices into organizational
-    policy while keeping enforcement evidence and its limits visible.
+    Give the person reviewing the payment rule a way to say yes to the text and no to a
+    connection. Name an owner for exceptions, ask what data the tool needs and record
+    who reviews future changes to its helpers or endpoint. The useful evidence is a
+    reviewed decision and the resulting files, not the number of successful installs.
   </p>
 </aside>
           </div>
@@ -954,43 +587,15 @@ python .\backend\examples\updates\1.2\operations\verify.py --apm $Apm --suite tr
           <div class="section-content" data-content-slot="recap-and-next">
 <h3>Recap</h3>
 <ul>
-  <li>
-    <strong>Scan before authorized deployment.</strong> Agent-readable file presence can activate
-    context. APM scans the deployable source set, not the whole cache before any write; a mixed
-    package batch can partially deploy and still exit <code>1</code>.
-  </li>
-  <li>
-    <strong>Severity and command mode both matter.</strong> Critical findings give bare-audit
-    exit <code>1</code>; Warning-only gives <code>2</code>. Correctly hashed installed Warning
-    content passed CI with <code>0</code>. Stripping deployed copies is not a durable source fix.
-  </li>
-  <li>
-    <strong>Hashes detect change within a defined scope.</strong> Deployed text normalizes line
-    endings for hashing; raw package-tree hashes have a different contract. Ordinary instruction
-    drift was advisory in bare audit and failed CI; invalid ownership failed both. Neither a hash
-    nor frozen restore proves publisher trust or complete native-config coverage.
-  </li>
-  <li>
-    <strong>MCP depth and executable consent are separate.</strong> Direct means graph depth
-    <code>1</code>; the tested depth-two candidate was withheld without failing install.
-    Re-declaration is a narrow, reviewable choice. In the direct local executable-gate control,
-    MCP configured despite <code>default-deny</code>, and parked hooks exposed a replay failure.
-  </li>
-  <li>
-    <strong>Consent is not confinement.</strong> Canonical approvals, lifecycle-script trust,
-    and plugin-bin invocation consent have distinct scopes. APM is not a runtime sandbox, and
-    the checksum-verified Windows executable inspected here reported <code>NotSigned</code>.
-  </li>
+  <li>Scan before deployment, then verify the deployed copy. Neither step establishes benign intent.</li>
+  <li>Trace each server to its declaring package. Check transitive trust, executable approval and organization policy separately.</li>
+  <li>Review the helpers and the native entries. One shared file can expose a connection to more than one harness.</li>
 </ul>
 <h3>Next</h3>
 <p>
-  The natural next question is organizational: <em>which sources, scopes, and primitives are allowed
-  here</em>, and how do you enforce that reviewed choice?
-  <a href="governance-and-policy.html">Chapter 9 &mdash; Governance &amp; Policy</a> adds the configurable
-  layer through <code>apm-policy.yml</code>:
-  <span class="property property--governance">Governance</span> at install time, with tighten-only
-  inheritance and a warn&rarr;block rollout. Policy needs a protected enforcement point and evidence
-  that the intended rule ran; it does not turn these controls into runtime sandboxing.
+  Should every checkout team have to rediscover the same rule?
+  <a href="governance-and-policy.html">Chapter 9 &mdash; Governance &amp; Policy</a> turns
+  Meridian's review into an organization decision and tests it before making it mandatory.
 </p>
           </div>
         </section>
@@ -1003,7 +608,7 @@ python .\backend\examples\updates\1.2\operations\verify.py --apm $Apm --suite tr
 
       <footer class="site-footer chapter-footer">
         <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="https://isainative.substack.com/p/free-agentic-workflows-book" rel="noreferrer">Get the free PDF</a></p>
-        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.2 · Updated September 16, 2026</a></p>
+        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.3 · Updated December 23, 2026</a></p>
       </footer>
     </div>
   </div>
