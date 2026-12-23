@@ -1,430 +1,182 @@
-<!--
-  Chapter 9 - Governance & Policy (authored content fragment).
-  Injected by site/generate.py into site/chapters/governance-and-policy.html at each
-  SLOT marker below. No page chrome, no h1/h2 (the shell renders those).
-  Edition 1.2 target: exactly APM 0.31.0; reviewed baseline: book 1.1 / APM 0.23.1.
-  Historical verification: content/research/09-governance-and-policy-reference.md,
-  2026-07-02, and backend/examples/ch09/apm-policy.{warn,block,min-warn,min-block}.yml.
-  Those files and their v0.23.1 stamps remain historical; they were not rerun or relabeled.
-  Current authority: content/research/updates/1.2/operations-reference.md OP09.1-3,
-  theory.md section 6 and empirical amendments, and core-reference.md MCP/authority boundaries.
-  Frozen source: v0.31.0, commit 8fd10ac5eafee7ca77d41cc34ba139d812fdacd5.
-  Inspected Windows executable SHA-256:
-  0712ec0bab35fbc5ed995641097878641e8ebfa6c6576c64cde0aedba5c095c2.
-
-  Evidence aliases for the per-example mappings:
-  RunRoot = the session files/book-v1.2 directory identified by the operations reference.
-  OpsRoot = RunRoot/operations-probes.
-  Fixtures = backend/examples/updates/1.2/operations.
-  Primary probe IDs resolve to OpsRoot/logs/<id>.json and .txt (argv, CWD, exits, output).
-  Reusable record IDs resolve to OpsRoot/fixture-verification/all-final.json;
-  their implementation is Fixtures/verify.py. They are not separate reviewer verdicts.
-  All current code blocks have new figure IDs, captions, and exact input/probe mappings.
-  $Apm in displayed PowerShell denotes the absolute prepared 0.31.0 executable, not PATH.
-  Commands were executed by the operations explorer in isolated scratch projects.
-  This authoring edit inspected that evidence; it executed no commands and claims no
-  independent code-verifier PASS or chapter-reviewer ACCEPT.
-  Meridian's platform team retains the warn -> measure -> remediate -> block beat.
--->
+<!-- Chapter 9, edition 1.3. See content/research/updates/1.3/ch09-verification.md.
+     Existing fragment IDs, including the -031 suffixes, are stable reader links. -->
 
 <!-- SLOT: objective -->
 <p>
-  After this chapter you can write and rehearse an <code>apm-policy.yml</code>, inspect its effective
-  inherited rules, and pilot Meridian's <strong>warn &rarr; measure &rarr; remediate &rarr; block</strong>
-  rollout behind a protected CI gate without mistaking install-time
-  <span class="property property--governance">Governance</span> for runtime security.
-</p>
-<p>
-  <strong>Edition 1.2 targets exactly <span class="apm-version">APM 0.31.0</span></strong>, against the
-  reviewed book 1.1 / APM 0.23.1 baseline. Read
-  <a href="security-by-default.html">Chapter 8</a> first for integrity and trust boundaries, and
-  <a href="lifecycle.html">Chapter 7</a> for the baseline CI audit. Current examples below use recorded
-  0.31.0 explorer observations; the original Chapter 9 policies retain their historical 0.23.1 stamps.
+  After this chapter you can write an <code>apm-policy.yml</code>, establish which rules a
+  checkout actually inherits and rehearse a move from warnings to a required CI check.
 </p>
 
 <!-- SLOT: concept-theory -->
-<h3 id="ch9-governance-contract">Two questions at the same gate</h3>
+<h3 id="ch9-governance-contract">Would the next team make the same decision?</h3>
 <p>
-  A lockfile tells you which dependency will arrive, not whether your organization permits it.
-  An npm lockfile is not an approved-suppliers list; agent context needs the same distinction.
-  <a href="security-by-default.html">Chapter 8</a> introduced content scanning, hashes, and scoped
-  trust decisions. Those checks help detect suspicious content or changed bytes; a clean result does
-  not prove benign intent or authenticate a publisher. A second question has
-  <strong>no universal answer</strong>: <em>may our developers install
-  <code>some-org/some-skill</code>? is the GitHub MCP server approved? which compilation targets do we
-  support?</em> That depends entirely on <em>your</em> organization's risk posture, contracts, and
-  compliance regime.
+  In <a href="security-by-default.html">Chapter 8</a>, Anika could explain why the checkout
+  review needed an instruction but not a new MCP connection. The next project might have a
+  different reviewer. Should that person have to rediscover the dependency chain and ask
+  the platform team which connections are allowed?
 </p>
 <p>
-  That second question is <span class="property property--governance">Governance</span> &mdash; APM's third
-  promise, &ldquo;governed by policy&rdquo;
-  (<a href="https://microsoft.github.io/apm/concepts/the-three-promises/" rel="noreferrer">the three
-  promises</a>). Where the integrity checks are <strong>built into the tool</strong>,
-  governance is <strong>declared</strong>: an org authors an allow/deny contract in
-  <code>apm-policy.yml</code>. Applicable policy and security checks gate <strong>agent-readable
-  deployment</strong>; acquisition, staging, and cache writes can happen earlier. Policy checks
-  declarations against organizational rules, not the meaning or future behavior of a prompt
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/apm-policy.md" rel="noreferrer">0.31.0 policy guide</a>,
-  <a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">install boundary</a>).
+  This is where <strong>Governed by policy</strong> earns its place beside
+  <strong>Portable by manifest</strong> and <strong>Verified by lockfile</strong>.
+  The manifest expresses the project's request. The lock records the result. Policy is the
+  organization's answer to a different question: <em>is that request acceptable here?</em>
+  A precisely pinned dependency can still come from the wrong host.
 </p>
-<table>
-  <caption>Integrity and governance answer different questions about the same installation.</caption>
-  <thead>
-    <tr>
-      <th scope="col">&nbsp;</th>
-      <th scope="col"><span class="property property--security">Security</span> (Chapter 8)</th>
-      <th scope="col"><span class="property property--governance">Governance</span> (this chapter)</th>
-    </tr>
-  </thead>
+<table id="ch9-policy-authority">
+  <caption>Three pieces of evidence to ask for when a build says it passed.</caption>
+  <thead><tr><th scope="col">Question</th><th scope="col">Evidence</th><th scope="col">Insufficient on its own</th></tr></thead>
   <tbody>
-    <tr>
-      <td><strong>Question</strong></td>
-      <td>Does this artifact pass the applicable integrity and trust checks?</td>
-      <td>Is this artifact allowed <em>here</em>?</td>
-    </tr>
-    <tr>
-      <td><strong>Source of authority</strong></td>
-      <td>Built-in checks and explicitly scoped trust decisions</td>
-      <td>Declared &mdash; the org authors <code>apm-policy.yml</code></td>
-    </tr>
-    <tr>
-      <td><strong>Varies by org?</strong></td>
-      <td>Integrity tests do not depend on an approved-suppliers list</td>
-      <td>Yes &mdash; each org's own contract</td>
-    </tr>
-    <tr>
-      <td><strong>Where enforced</strong></td>
-      <td>Deployment checks and later integrity audit</td>
-      <td>Install gate <em>and</em> <code>apm audit --ci</code></td>
-    </tr>
+    <tr><th scope="row">Who set the rule?</th><td>A protected source, its effective layers and the people authorized to change them</td><td>A file named <code>apm-policy.yml</code> in the pull request</td></tr>
+    <tr><th scope="row">Did this job load it?</th><td>Scope, outcome, source, mode and rule counts</td><td>A process that exited 0</td></tr>
+    <tr><th scope="row">Would the rule stop a bad change?</th><td>A known violation in an otherwise clean project, tested in both modes</td><td>A successful parse or a green warning-mode job</td></tr>
   </tbody>
 </table>
 <p>
-  The two verdicts are <strong>independent</strong>. A package can pass its scan and hash checks yet
-  be <em>denied</em> because it comes from an un-vetted source; an
-  <em>allowed</em> source still runs through the security scan. So beware the twin misconception
-  &mdash; &ldquo;governance is just more security,&rdquo; and its inverse, &ldquo;if it's allowed by policy
-  it must be safe.&rdquo; Neither holds. Policy is not an antivirus, and an allow-list is not a safety
-  certificate.
-</p>
-<p id="ch9-policy-authority">
-  Policy is deliberately <strong>visible to developers yet authoritative for the org</strong>. It fires on
-  a developer's own local <code>apm install</code> and prints an inline violation with a remediation hint
-  &mdash; but an authoritative org baseline must not depend on an unreviewed checkout override. As
-  <a href="the-context-problem.html">Chapter 1</a> foreshadowed, <code>apm-policy.yml</code> is an
-  <strong>org-remote authority</strong>: the policy repository is protected by CODEOWNERS and branch
-  protection, and discovery uses your project's git remote. Local files are useful for
-  <a href="#ch9-inheritance">inheritance rehearsals</a> and explicit audits; merely naming a checkout
-  file <code>apm-policy.yml</code> does not make install discover it.
-  The required CI job must protect its source selection and environment as well as its command.
-  Keep the install/runtime distinction from the
-  <a href="https://github.com/microsoft/apm/blob/v0.31.0/README.md" rel="noreferrer">APM README</a>:
-  <strong><code>apm-policy.yml</code> governs what gets <em>installed</em>; your agent harness governs what
-  the live agent may <em>do</em>.</strong> This is not a runtime sandbox or a permission system for
-  agent behavior. APM's separate script and executable-consent surfaces remain
-  <a href="security-by-default.html">Chapter 8</a>'s concern.
+  APM governs installation and checks project state. Your protected workflow decides what
+  can merge; the harness and service decide what an installed tool can do at runtime. The
+  examples here use APM 1.0.0 and local files, so you can test the first boundary without
+  publishing an organization policy.
 </p>
 
 <!-- SLOT: in-apm -->
-<aside class="callout callout-info">
-  <h3>Version note: the policy engine is early preview</h3>
-  <p>
-    The policy engine still carries the <strong>early-preview</strong> label in
-    <span class="apm-version">APM 0.31.0</span>. Pin the CLI and test policy behavior before changing
-    versions; a release note or a successfully parsed file is not an enforcement test
-    (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/policy-reference.md" rel="noreferrer">versioned policy reference</a>).
-    The policy layer is additional to <a href="lifecycle.html">Chapter 7</a>'s baseline audit.
-    The examples distinguish observed success, deliberate negative controls, and known coverage limits.
-  </p>
-</aside>
-
-<h3 id="ch9-policy-file">The policy file: <code>apm-policy.yml</code></h3>
+<h3 id="ch9-policy-file">Write the smallest useful rule</h3>
 <p>
-  The <a href="#ch9-governance-contract">allow/deny contract</a> is a YAML declaration. Dependency
-  rules restrict sources and require packages or bounded direct constraints; MCP rules restrict
-  connection declarations and transports; compilation rules restrict destinations. Manifest and
-  unmanaged-file rules make reviewable intent and file ownership auditable. Cache settings govern
-  availability of that contract, not package trust.
+  Start with the choice a reviewer would otherwise have to repeat. For example, which hosts
+  may supply checkout packages? <code>meridian-finance/**</code> looks specific but can
+  match the same path on another host. Name <code>github.com/meridian-finance/**</code>
+  when you mean GitHub.com. A single <code>*</code> matches one segment; <code>**</code>
+  covers nested paths.
 </p>
-<p>
-  This is a trimmed excerpt of the <strong>current schema fixture</strong>, not an exhaustive policy
-  or a recommended organization-wide default. In the PowerShell examples, <code>$Apm</code> means the
-  absolute path to the prepared <strong>0.31.0</strong> executable, never a PATH-selected CLI.
-  Local commands use an isolated scratch copy of the current <code>policy/</code> fixture; the
-  <a href="#ch9-current-rehearsal">worked example</a> explains the complete input and baseline.
-</p>
-<!--
-  ch9-schema-031: selected, unchanged fields from Fixtures/policy/apm-policy.schema.yml.
-  Omits default-valued require_resolution, source_attribution, require_explicit_includes,
-  unmanaged directories/exclude, and executables.deny_all; not a new standalone fixture.
-  Exact full-file parse/registration: OpsRoot/logs/policy-status-schema.{json,txt}, exit 0.
--->
 <figure class="code-example" id="ch9-schema-031">
-  <figcaption>
-    <code>backend/examples/updates/1.2/operations/policy/apm-policy.schema.yml</code>, selected sections.
-    <span class="apm-version">APM 0.31.0</span> &mdash; offline parse and rule registration observed
-    in <code>policy-status-schema</code>, exit <code>0</code>; not proof every field is enforced.
-  </figcaption>
-  <pre><code class="language-yaml">name: Operations schema reference
-version: "1"
+  <figcaption>Save as <code>rules.yml</code> beside the local consumer in the worked example. Inspect the contract before trying it on a real package graph. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml">$schema: https://microsoft.github.io/apm/specs/schemas/policy-1.0.0-rc.2.schema.json
+schema_required: true
+name: Meridian checkout
 enforcement: warn
-fetch_failure: block
-cache:
-  ttl: 120
 dependencies:
-  allow: null
-  deny: []
-  require: []
-  max_depth: 5
+  allow: ["github.com/meridian-finance/**"]
   require_pinned_constraint: true
 mcp:
-  allow: null
-  deny: []
-  transport:
-    allow: [stdio, http]
-  self_defined: warn
   trust_transitive: false
+  require_pinned_version: true
 compilation:
   target:
-    allow: [copilot, claude, cursor]
-manifest:
-  required_fields: [name, version, description]
-  scripts: allow
-unmanaged_files:
-  action: ignore</code></pre>
+    allow: [copilot, claude, cursor]</code></pre>
 </figure>
 <p>
-  For an allow list, <code>null</code> means <em>no opinion</em>, <code>[]</code> means
-  <em>allow nothing</em>, and a populated list means <em>only matches</em>.
-  <strong>Deny wins over allow.</strong> A <code>require</code> list adds mandatory packages; the
-  <a href="#ch9-pilot-warn-031">worked policy</a> includes a version-pinned requirement.
-  A <code>*</code> glob stays within one path segment; <code>**</code> can span segments
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/matcher.py" rel="noreferrer">matching rules</a>).
+  Why the release-candidate suffix? The CLI version and the policy reader's schema IDs have
+  different release histories. This 1.0.0 binary accepts the published
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/public/specs/schemas/policy-1.0.0-rc.2.schema.json" rel="noreferrer">policy-1.0.0-rc.2 schema</a>.
+  With <code>schema_required: true</code>, substituting <code>policy-1.0.0.schema.json</code>
+  in that URL produced <code>unsupported_schema</code>. Don't construct the URL from the
+  CLI version. Check what every reader in the fleet supports before requiring it.
 </p>
-<!-- Casing evidence: policy-registry-mixedcase-allow (0), policy-registry-mixedcase-deny (1);
-     OpsRoot/registry_followup.py generates allow.yml/deny.yml over its real reg-graph project.
-     GitHub normalization is SOURCE-ONLY here: target matcher.py and dependency identity implementation. -->
 <p>
-  Matching uses canonical <strong>GitHub/registry owner-repository casing</strong>, not a blanket
-  lowercase conversion of every identifier. In the registry control, <code>OPERATIONS/**</code>
-  matched <code>operations/parent</code>: the allow policy audited <code>0</code>, the deny policy
-  <code>1</code>. GitHub normalization is source-grounded at this target; <strong>refs, subpaths,
-  local paths, and MCP identities are not all case-insensitive</strong>. Preserve their actual spelling
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/matcher.py" rel="noreferrer">source-aware policy matching</a>).
+  <code>schema_required</code> needs a <code>$schema</code> pin. It also turns unknown
+  policy keys into errors. Without strict reading, an unknown nested key can be ignored
+  with a warning. A misspelled control is then no control at all. The optional
+  <code>version:</code> label is not the contract, and neither field authenticates the policy
+  owner (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/policy-schema.md" rel="noreferrer">policy schema</a>).
 </p>
 
-<h3 id="ch9-policy-status">Inspect what loaded, not just what you wrote</h3>
-<p>
-  <code>apm policy status</code> reports the source, resolution outcome, warnings, cache state, and
-  effective rule counts. Its <code>--policy-source</code> accepts a local path for rehearsal, or an
-  organization/repository/HTTPS source. <code>--check</code> tests policy <strong>resolution</strong>,
-  not whether the project complies. Both the warn and block files in this chapter resolve
-  successfully; only their audits distinguish compliance outcomes.
-</p>
-<!-- ch9-schema-status-031: exact argv from policy-status-schema, on the complete schema fixture. -->
+<h3 id="ch9-policy-status">Inspect what loaded</h3>
 <figure class="code-example" id="ch9-schema-status-031">
-  <figcaption>
-    Inspect <code>policy/apm-policy.schema.yml</code> in the scratch copy.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-status-schema</code>, offline, exit
-    <code>0</code>. Comments summarize selected observed fields.
-  </figcaption>
-  <pre><code class="language-powershell">&amp; $Apm policy status --policy-source ./apm-policy.schema.yml --json --check
-# outcome: found; enforcement: warn; warnings: []
-# rule_counts.compilation_targets_allowed: 3</code></pre>
+  <figcaption>Check the selected file, then evaluate the checkout. Run after the worked example's baseline install. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm policy status --policy-source ./rules.yml --json --check
+apm audit --ci --policy ./rules.yml --no-fail-fast -f json</code></pre>
 </figure>
 <p>
-  <strong>The correct policy key is <code>compilation.target.allow</code>.</strong> A top-level
-  <code>targets</code> in a <em>policy</em> is unknown: 0.31.0 warns and registers no target rule.
-  That is different from the valid <code>targets</code> list in the consumer's
-  <a href="the-manifest-apm-yml.html"><code>apm.yml</code></a>.
+  Check for <code>outcome: found</code>, the expected <code>source</code>,
+  <code>schema_pin</code>, <code>layers</code>, <code>enforcement</code> and
+  <code>warnings</code>. Here the rule counts include three allowed targets. The example
+  project has no external packages or registry servers, so a successful audit can't prove
+  that every rule rejects the right package.
 </p>
-<!--
-  Schema negatives: OpsRoot/policy_probes.py cases unknown-top, wrong-list, wrong-bool,
-  wrong-integer -> policy/case-<name>.yml in scratch. Each table row maps to
-  policy-status-<name>; malformed rows also map to policy-status-<name>-check.
-  These invalid inputs are deliberate controls, not reusable policies.
--->
 <table id="ch9-schema-controls-031">
-  <caption>Observed 0.31.0 schema negative controls; diagnostic exit is not parser acceptance.</caption>
-  <thead>
-    <tr><th scope="col">Input mistake</th><th scope="col">Observed result</th><th scope="col">Probe / exit</th></tr>
-  </thead>
+  <caption>Three checks that are easy to confuse.</caption>
+  <thead><tr><th scope="col">Command</th><th scope="col">Question</th><th scope="col">Failure signal</th></tr></thead>
   <tbody>
-    <tr>
-      <td>Only a top-level <code>targets: {allow: [copilot]}</code> rule</td>
-      <td><code>Unknown top-level policy key: 'targets'</code>; <code>outcome: empty</code>;
-        <code>compilation_targets_allowed: -1</code> (no rule)</td>
-      <td><code>policy-status-unknown-top</code>: <code>0</code></td>
-    </tr>
-    <tr>
-      <td><code>dependencies.allow</code> is the string <code>microsoft/**</code>, not a list</td>
-      <td><code>outcome: malformed</code>; <code>dependencies.allow must be a YAML list of package patterns</code></td>
-      <td><code>policy-status-wrong-list</code>: <code>0</code>; with <code>--check</code>: <code>1</code></td>
-    </tr>
-    <tr>
-      <td><code>require_pinned_constraint</code> is quoted <code>"true"</code>, not a boolean</td>
-      <td><code>outcome: malformed</code>; boolean type required</td>
-      <td><code>policy-status-wrong-bool</code>: <code>0</code>; with <code>--check</code>: <code>1</code></td>
-    </tr>
-    <tr>
-      <td><code>cache.ttl</code> is boolean <code>true</code>, not an integer</td>
-      <td><code>outcome: malformed</code>; positive integer required</td>
-      <td><code>policy-status-wrong-integer</code>: <code>0</code>; with <code>--check</code>: <code>1</code></td>
-    </tr>
+    <tr><th scope="row"><code>apm policy status --check</code></th><td>Did a usable policy resolve?</td><td>1 if the outcome isn't <code>found</code>. Ordinary status is diagnostic; inspect even a successful result.</td></tr>
+    <tr><th scope="row"><code>apm audit --ci</code></th><td>Do the evaluated checks pass?</td><td>1 for a blocking failure. Read warned checks even on 0.</td></tr>
+    <tr><th scope="row"><code>apm audit --check</code></th><td>None. This is the wrong command.</td><td>2, <code>No such option: --check</code>. No verdict on the project.</td></tr>
   </tbody>
 </table>
 <p>
-  Known wrong native types <strong>fail parsing</strong>; plain status still exits <code>0</code>
-  because it is a diagnostic command. An explicit malformed-policy audit can also exit
-  <code>0</code> under the default fetch-failure posture, or <code>1</code> under the
-  <a href="#ch9-fetch-failure">consumer fail-closed setting</a>. Do not equate a green command with
-  loaded rules
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/parser.py" rel="noreferrer">0.31.0 parser</a>).
-  The other <code>apm policy</code> subcommand, <code>explain</code>, explains executable trust
-  decisions from <a href="security-by-default.html">Chapter 8</a>; it is not a policy-compliance test.
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/policy.md" rel="noreferrer">Policy status</a>
+  describes sources and effective rules; <code>apm policy explain</code> describes a particular
+  package's executable trust. Neither replaces a project audit.
 </p>
 
-<h3 id="ch9-enforcement-points">One contract, two enforcement points</h3>
+<h3 id="ch9-enforcement-points">Choose the authority before comparing results</h3>
 <p>
-  The <a href="#ch9-policy-authority">reviewed authority</a> is evaluated during install and CI audit.
-  They share policy semantics, but do not exercise identical checks
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/apm-policy.md" rel="noreferrer">policy enforcement points</a>):
+  A local file is handy for a rehearsal. It isn't automatically the organization's policy.
+  Read the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/apm-policy.mdx" rel="noreferrer">policy loading rules</a>
+  from the bottom layer up.
 </p>
-<ul>
+<ol>
   <li>
-    <strong>Install-time preflight.</strong> <code>apm install</code> discovers policy from the git
-    remote and evaluates applicable install rules before agent-readable deployment. Do not turn this
-    into a promise that acquisition and staging write nothing, or that a failed multi-package command
-    rolls back every earlier success. There is <strong>no <code>--policy</code> override on
-    <code>apm install</code></strong>; the attempted override returned exit <code>2</code> in
-    <code>policy-install-no-override-flag</code>. A local policy rehearsal is not a live
-    organization-discovery test.
+    <strong>Machine.</strong> An administrator can set a baseline for both project and user
+    scope at <code>/etc/apm/policy.yml</code>, <code>/Library/Application Support/apm/policy.yml</code>
+    or <code>%ProgramData%\apm\policy.yml</code>. APM checks ownership and writability, refuses
+    links and permits only a local parent. A required machine policy
+    (<code>required: true</code>) refuses both the skip flag and the environment disable switch.
+    Other sources can tighten, not replace, that baseline.
   </li>
   <li>
-    <strong>CI audit.</strong> <code>apm audit --ci --policy</code> adds policy checks to the
-    lockfile, ownership, integrity, and replay checks from <a href="lifecycle.html">Chapter 7</a>.
-    This includes audit-only concerns such as required manifest fields, scripts, and unmanaged files.
-    Use it as a required merge check with <a href="#ch9-ci-authority">protected inputs</a>.
-    Passing <code>--policy</code> to bare audit without <code>--ci</code> only produced an
-    ignored-option warning in <code>policy-source-without-ci</code>; it did not enforce the policy.
+    <strong>Project.</strong> By default APM discovers policy from Git. An operator can select a
+    local file or HTTPS URL with <code>APM_POLICY_SOURCE</code> instead. That replaces discovery,
+    not the machine baseline. Don't put an <code>owner/repo</code> shorthand in this variable.
+    A missing or malformed selection fails closed; it doesn't fall back to the Git remote.
   </li>
-</ul>
-<p>
-  Audit can produce the JSON report used below or a selected SARIF report for Code Scanning; SARIF is
-  not an automatic upload. A cold replay can fetch lock-pinned content into scratch, so audit is
-  <strong>not universally offline</strong> and there is no universal fixed check count.
-  This chapter's local-policy fixture needs no external package fetch
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/cli/audit.md" rel="noreferrer">audit modes and formats</a>).
-</p>
-
-<h3 id="ch9-enforcement-dial">The <code>enforcement</code> dial: <code>warn</code> and <code>block</code></h3>
-<p>
-  The top-level <code>enforcement</code> field has three modes &mdash; <code>off</code>, <code>warn</code>,
-  <code>block</code>. It gives you a measurement phase before a rule becomes a merge gate.
-  There is no general per-rule <code>enforcement</code> switch. For the ordinary
-  <code>required-packages</code> violation in the worked example, with the baseline clean:
-</p>
+  <li>
+    <strong>User-wide installation.</strong> The <code>-g</code> scope ignores that project
+    environment selection. It uses the separate <code>policy-source</code> configuration key,
+    a local file or HTTPS URL, plus any machine layer. Inspect with
+    <code>apm policy status -g --check --json</code>. A personal harness in a project checkout
+    isn't a user-wide installation.
+  </li>
+</ol>
 <table>
-  <caption>Same missing package, observed APM 0.31.0 audits: <code>policy-audit-warn</code> and <code>policy-audit-block</code>.</caption>
-  <thead>
-    <tr>
-      <th scope="col">Mode</th>
-      <th scope="col">JSON check result</th>
-      <th scope="col">Exit code</th>
-    </tr>
-  </thead>
+  <caption>What a source option does to the project policy. A machine baseline still applies.</caption>
+  <thead><tr><th scope="col">Operation</th><th scope="col">Meaning</th></tr></thead>
   <tbody>
-    <tr>
-      <td><code>warn</code></td>
-      <td><code>passed: true</code>, but the missing-package message includes <code>(enforcement: warn)</code></td>
-      <td><strong><code>0</code></strong> &mdash; measures, does not gate</td>
-    </tr>
-    <tr>
-      <td><code>block</code></td>
-      <td><code>passed: false</code>, with the same missing package in <code>details</code></td>
-      <td><strong><code>1</code></strong> &mdash; fails this rule</td>
-    </tr>
+    <tr><th scope="row"><code>policy status --policy-source</code></th><td>Inspect a different source for this invocation. It doesn't select that file for the next command.</td></tr>
+    <tr><th scope="row"><code>install --policy</code> or <code>update --policy</code></th><td>Add restrictions to the discovered or selected project policy.</td></tr>
+    <tr><th scope="row"><code>audit --ci --policy</code></th><td>Replace the project base for this audit. Useful for a rehearsal; a dangerous mistake if you meant to keep the organization policy.</td></tr>
+    <tr><th scope="row"><code>audit --ci --policy-add</code></th><td>Keep the base and tighten it. Repeat to add further layers in order.</td></tr>
   </tbody>
 </table>
 <p>
-  Do not generalize this into &ldquo;warn makes every failure green.&rdquo; Baseline failures are
-  independent, and <code>security.integrity.require_hashes: true</code> is explicitly fail-closed
-  even in warn mode. A deliberately hash-stripped Git lock failed
-  <code>dependency-content-hashes</code>, exit <code>1</code>, in
-  <code>policy-require-hash-even-warn</code>
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/policy_checks.py" rel="noreferrer">check-specific fail-closed boundary</a>).
+  For an explicit source use <code>./</code> before a relative file path to distinguish it
+  from a repository reference. On audit, <code>--policy</code> without <code>--ci</code>
+  isn't an enforcement check. Compare the source in the audit output with the source you
+  intended, not just the status of a separate inspection.
 </p>
 
-<h3 id="ch9-inheritance">Tighten-only inheritance: enterprise &rarr; org &rarr; repo</h3>
+<h3 id="ch9-enforcement-dial">What does a warning cost?</h3>
 <p>
-  A shared baseline needs room for stricter product teams, not a way for each repo to undo it.
-  Policies compose through <code>extends</code>, canonically an
-  <strong>enterprise hub &rarr; org policy &rarr; repo child</strong>.
-  The merge is <strong>tighten-only</strong>: a child's relaxation attempt leaves the parent's
-  restriction effective. It need not make parsing fail
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/inheritance.py" rel="noreferrer">0.31.0 inheritance implementation</a>).
-</p>
-<table>
-  <caption>Tighten-only composition: target source plus local and HTTPS inheritance observations at APM 0.31.0.</caption>
-  <thead>
-    <tr>
-      <th scope="col">Field kind</th>
-      <th scope="col">Merge rule</th>
-      <th scope="col">What a child can do</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>allow lists (<code>dependencies.allow</code>, <code>mcp.allow</code>, <code>compilation.target.allow</code>&hellip;)</td>
-      <td><strong>intersection</strong></td>
-      <td>Narrow the list &mdash; never widen it</td>
-    </tr>
-    <tr>
-      <td>Deny and require lists (<code>dependencies.deny</code>, <code>dependencies.require</code>, <code>mcp.deny</code>)</td>
-      <td><strong>union</strong></td>
-      <td>Add restrictions; an empty or null child list does <strong>not</strong> erase the parent's entries</td>
-    </tr>
-    <tr>
-      <td><code>enforcement</code> and <code>fetch_failure</code></td>
-      <td><strong>stricter value</strong> (<code>off &lt; warn &lt; block</code> for enforcement; <code>warn &lt; block</code> for fetch failure)</td>
-      <td>Escalate; never turn inherited <code>block</code> into <code>warn</code></td>
-    </tr>
-    <tr>
-      <td><code>require_pinned_constraint</code></td>
-      <td>logical <strong>OR</strong></td>
-      <td>Turn it on &mdash; never off if a parent set it</td>
-    </tr>
-    <tr>
-      <td><code>dependencies.max_depth</code>, <code>cache.ttl</code></td>
-      <td><strong>min</strong></td>
-      <td>Lower the cap &mdash; never raise it</td>
-    </tr>
-  </tbody>
-</table>
-<p>
-  The target's
-  <a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/policy-schema.md" rel="noreferrer">companion schema page</a>
-  has a conflicting inheritance table: its suggestion that child
-  <code>[]</code> can clear inherited deny/require lists, or that a child freely overrides
-  <code>fetch_failure</code>, does <strong>not</strong> describe the observed implementation.
-  Exceptions therefore flow upward to the owners of the governing parent. Adding an allow entry does
-  not cancel a deny; review and narrow the restriction itself. A child file is not a waiver.
+  With <code>enforcement: warn</code>, the default, a normal policy violation can leave the
+  check passing. With <code>block</code> the same violation can stop installation or fail CI.
+  <code>off</code> doesn't enforce the rules. These are policy modes, not switches for the
+  lockfile checks. A bad deployment hash can still fail CI under <code>warn</code>.
+  Some controls also have their own enforcement: <code>security.integrity.require_hashes</code>
+  requires hash presence for non-local lock entries even in warning mode.
 </p>
 <p>
-  <strong>Local-file inheritance works in 0.31.0.</strong> These two committed rehearsal files make
-  it observable without publishing any policy:
+  Installation evaluates applicable rules before deployment. That doesn't promise no prior
+  download or a transaction across every package. CI evaluates the resolved state as well as
+  the baseline checks from <a href="lifecycle.html#ch7-verify">Chapter 7</a>. Run both
+  against the authority you mean to use.
 </p>
-<!-- ch9-local-parent-031 and ch9-local-child-031: complete YAML bodies (leading comments omitted)
-     from Fixtures/policy/apm-policy.parent.yml and apm-policy.child.yml.
-     OpsRoot/policy_followup.py copies these exact inputs. Primary records:
-     policy-local-inheritance-status (0), policy-local-inheritance-audit (1).
-     Reusable records: local-parent-merged (0), child-cannot-clear-parent (1). -->
+
+<h3 id="ch9-inheritance">Try to relax a parent rule</h3>
+<p>
+  Suppose checkout inherits a required review package. A child deletes the requirement by
+  setting an empty list. Should the change work? APM can parse the child perfectly well
+  while keeping the parent's restriction. Try these two files from the policy exercise.
+</p>
 <figure class="code-example" id="ch9-local-parent-031">
-  <figcaption>
-    <code>policy/apm-policy.parent.yml</code> &mdash; a restrictive local parent.
-    <span class="apm-version">APM 0.31.0</span>; merged in
-    <code>policy-local-inheritance-status</code>, exit <code>0</code>, offline.
-  </figcaption>
+  <figcaption><code>apm-policy.parent.yml</code> requires a package the exercise deliberately lacks. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre><code class="language-yaml">name: Operations parent
 enforcement: block
 fetch_failure: block
@@ -437,11 +189,7 @@ dependencies:
   require_pinned_constraint: true</code></pre>
 </figure>
 <figure class="code-example" id="ch9-local-child-031">
-  <figcaption>
-    <code>policy/apm-policy.child.yml</code> &mdash; a deliberate relaxation attempt, not a
-    recommended child policy. <span class="apm-version">APM 0.31.0</span>;
-    <code>policy-local-inheritance-audit</code> still exits <code>1</code>, offline.
-  </figcaption>
+  <figcaption><code>apm-policy.child.yml</code> deliberately attempts to weaken the parent. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre><code class="language-yaml">name: Operations child
 extends: ./apm-policy.parent.yml
 enforcement: warn
@@ -454,363 +202,180 @@ dependencies:
   max_depth: 10
   require_pinned_constraint: false</code></pre>
 </figure>
-<!-- ch9-local-merge-031: exact primary argv from policy-local-inheritance-status and
-     policy-local-inheritance-audit; comments summarize their real results, not full transcripts. -->
 <figure class="code-example" id="ch9-local-merge-031">
-  <figcaption>
-    Inspect the effective child, then audit the missing requirement.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-local-inheritance-status</code>
-    / <code>policy-local-inheritance-audit</code>, observed <code>0 / 1</code>, offline.
-  </figcaption>
-  <pre><code class="language-powershell">&amp; $Apm policy status --policy-source ./apm-policy.child.yml --check --json
-# exit 0: outcome found; enforcement block
-# dependencies_deny: 1; dependencies_require: 1; extends_chain: []
-
-&amp; $Apm audit --ci --policy ./apm-policy.child.yml --no-fail-fast -f json
-# exit 1: required-packages failed
-# 1 required package(s) missing from manifest
-# details: example-org/required-review-package</code></pre>
+  <figcaption>Same checkout as the pilot below. First inspect the merge, then test the violation. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm policy status --policy-source ./apm-policy.child.yml --json --check
+apm audit --ci --policy ./apm-policy.child.yml --no-fail-fast -f json</code></pre>
 </figure>
 <p>
-  Here, <code>extends_chain: []</code> did <strong>not</strong> mean &ldquo;no merge&rdquo;:
-  the effective block mode, retained counts, and failing audit prove inheritance. Inspect effective
-  rules and a known violation, not the chain array alone. This tests local composition, not automatic
-  organization discovery.
-</p>
-<!-- HTTPS evidence: OpsRoot/policy-inputs/{parent,child}.yml, generated by policy_probes.py;
-     policy-https-cold-chain (0), policy-https-warm-chain (0), policy-https-inheritance-audit (1).
-     Strict fields/TTL: CLI-written OpsRoot/policy-cache-generated; no handcrafted cache.
-     Cross-host/incomplete controls: policy-cross-host-chain (1), policy-incomplete-chain (1). -->
-<p>
-  The separate loopback-HTTPS parent/child test retained block enforcement, block fetch posture,
-  TTL <code>120</code>, depth <code>3</code>, mandatory pins, and inherited restrictions on both
-  cold and warm reads. The warm read made no additional requests; its audit still failed the missing
-  requirement. The source caps chains at five levels; cross-host and incomplete-chain controls
-  returned <code>1</code> with status <code>--check</code>. These were anonymous local tests,
-  not private-host authorization tests.
-</p>
-
-<h3 id="ch9-policy-discovery">Discovery follows the host, not one universal repository list</h3>
-<p>
-  The <a href="#ch9-policy-authority">org-remote model</a> depends on locating the right authority.
-  The frozen discovery implementation gives each host its own convention for the repository
-  containing <code>apm-policy.yml</code>:
+  Status returned 0, <code>found</code>, <strong>block</strong>, one dependency deny and
+  one requirement. Audit returned 1: <code>example-org/required-review-package</code> was
+  missing from the resolved graph. In this local example <code>extends_chain</code> was
+  empty and the finding's attribution was <code>unknown</code>. Neither means the parent
+  disappeared. Read the effective rules and test a deliberate violation.
 </p>
 <table>
-  <caption>APM 0.31.0 source contracts, not live organization-discovery results.</caption>
-  <thead>
-    <tr><th scope="col">Host</th><th scope="col">Policy location / precedence</th></tr>
-  </thead>
+  <caption>How <a href="https://github.com/microsoft/apm/blob/v1.0.0/src/apm_cli/policy/inheritance.py" rel="noreferrer">tighten-only composition</a> handles a proposed exception.</caption>
+  <thead><tr><th scope="col">Rule</th><th scope="col">Effective restriction</th></tr></thead>
   <tbody>
-    <tr>
-      <td>GitHub / GitHub-class</td>
-      <td><code>.github-private</code> before <code>.github</code>, then <code>.apm</code>, then
-        <code>_apm</code>. Meridian's existing <code>.github</code> location remains valid.</td>
-    </tr>
-    <tr>
-      <td>GitLab</td>
-      <td>The <strong>top-level group's</strong> <code>apm-policy</code> project, not a cascade
-        through GitHub-style names or the nearest subgroup.</td>
-    </tr>
-    <tr>
-      <td>Azure DevOps</td>
-      <td>Project <code>apm</code>, repository <code>apm-policy</code>. The legacy
-        <code>_apm/_apm</code> coordinate is tried only after a <code>404</code>, not after
-        an arbitrary authentication or network failure.</td>
-    </tr>
+    <tr><th scope="row">Allow lists</th><td>Intersection. <code>null</code> has no opinion; <code>[]</code> allows nothing.</td></tr>
+    <tr><th scope="row">Denies and requirements</th><td>Union. A child can't remove a parent's entry. A deny wins over an allow.</td></tr>
+    <tr><th scope="row">Enforcement and fetch failure</th><td>Stricter mode wins. A warning child can't soften a blocking parent.</td></tr>
+    <tr><th scope="row">Maximum depth and cache lifetime</th><td>Lower cap wins: depth 3 and 120 seconds for these files.</td></tr>
+    <tr><th scope="row">Pin requirements</th><td>Once enabled, a descendant can't turn them off. Transitive MCP trust instead needs agreement to relax the default.</td></tr>
+    <tr><th scope="row">Unmanaged files</th><td>A child's <code>unmanaged_files.exclude</code> cannot suppress a finding from the parent's own check. Request the exception at the parent.</td></tr>
   </tbody>
 </table>
+
+<h3 id="ch9-policy-discovery">Find the right policy repository</h3>
 <p>
-  These locations come from the
-  <a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/discovery.py" rel="noreferrer">actual discovery source</a>
-  and <a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/_gitlab.py" rel="noreferrer">GitLab adapter</a>,
-  not an inferred release-note migration. Live private GitHub/GHES, GitLab, and ADO authorization and
-  policy publication are <span class="needs-network">SKIPPED-needs-network</span>: no organization
-  repository or permissions were supplied.
+  For automatic discovery check <code>origin</code>, or the only remote if there's no
+  <code>origin</code>. Several remotes without one are ambiguous. A fork may point to a
+  different organization. Verify the resolved source in the protected checkout.
 </p>
-<p>
-  Policy cache now lives beneath the <strong>APM cache root</strong>, in
-  <code>policy_v1/&lt;project-key&gt;/&lt;source-key&gt;.{yml,meta.json}</code>, not
-  <code>apm_modules/.policy-cache/</code>. The default TTL is one hour; the test parent deliberately
-  tightens it to two minutes. A warm cache must preserve the same effective restrictions, not a
-  weaker child-only policy. Fleet distribution belongs in
-  <a href="enterprise-at-fleet-scale.html">Chapter 11</a>.
-</p>
+<table>
+  <caption><a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/apm-policy.mdx#where-it-lives" rel="noreferrer">Discovery locations</a> for <code>apm-policy.yml</code>, not live private-host tests.</caption>
+  <thead><tr><th scope="col">Host</th><th scope="col">Where APM looks</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">GitHub, GHES and GHE.com</th><td>First match in the organization's <code>.github-private</code>, <code>.github</code>, <code>.apm</code>, then <code>_apm</code>. Check for an earlier match before changing an existing policy.</td></tr>
+    <tr><th scope="row">GitLab</th><td>The <code>apm-policy</code> project at the top-level group and in each subgroup along the path. Found policies combine from the top down. Verify read access at every level; an unreadable private project can look absent.</td></tr>
+    <tr><th scope="row">Azure DevOps</th><td>Project <code>apm</code>, repository <code>apm-policy</code>. The legacy <code>_apm/_apm</code> location follows a 404, not an arbitrary connection failure.</td></tr>
+  </tbody>
+</table>
 
 <!-- SLOT: when-to-use-pitfalls -->
-<h3>Roll out by measurement, not by switch</h3>
+<h3 id="ch9-direct-pin-scope">Match the rule to the dependency</h3>
 <p>
-  A new policy rule is <strong>retroactive</strong>: the next <code>apm install</code> or CI audit in every
-  consuming repo runs it against dependencies that were legal yesterday. Flip straight to
-  <code>enforcement: block</code> and every repo that already has a violation fails on its next run &mdash;
-  you spend the day rolling back instead of rolling out
-  (<a href="https://microsoft.github.io/apm/enterprise/policy-pilot/" rel="noreferrer">Policy pilot</a>).
-  So <code>warn</code> is not a lesser mode you skip &mdash; it is the <strong>measurement phase</strong>
-  that makes <code>block</code> safe. The recommended sequence is four steps:
+  A hostless <code>allow</code> or <code>deny</code> can match across hosts. A hostless
+  <code>require</code> names the default host only. For a fleet, qualify the host explicitly.
+  Match the full path for a package within a repository; denying the repository covers
+  its subpaths. Don't assume that path case folds like a GitHub.com owner name
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/policy-schema.md#allow-list-semantics" rel="noreferrer">matching rules</a>).
 </p>
-<ol>
-  <li><strong>Author in <code>warn</code></strong>, rehearse locally, then review it into the
-    protected org policy repository. Meridian keeps <code>meridian-finance/.github/apm-policy.yml</code>;
-    the new preferred GitHub location does not require relocating the story.</li>
-  <li><strong>Measure</strong> the warnings and structured audit findings, using JSON or a deliberately
-    configured SARIF/Code Scanning integration. A green warn-mode check is not a zero-violation count.</li>
-  <li><strong>Remediate</strong> by reviewing, pinning, upgrading, or replacing offending direct
-    dependencies, or satisfying required-package rules. Exceptions require review at the governing
-    parent, not an empty child deny/require list.</li>
-  <li><strong>Block</strong> after the pilot's findings are resolved or its parent rules deliberately
-    amended. Stage a small rule set or pilot a stricter child in a narrower scope:
-    <strong>block applies to that entire effective policy</strong>, not just one inherited rule.</li>
-</ol>
-
-<aside class="callout callout-warn">
-  <h3>Pitfall: <code>warn</code>-mode policy findings can leave CI green</h3>
-  <p>
-    The ordinary missing-package finding below is rendered <code>passed: true</code> in warn mode,
-    yet its message and package details remain in the JSON. Count those findings, not green jobs.
-    Block makes this same finding fail with exit <code>1</code>; independent integrity or baseline
-    failures can already fail a warn-mode run. This is a measurement window, not a promise that
-    every install or audit succeeds.
-  </p>
-</aside>
-
-<h3 id="ch9-direct-pin-scope">Pitfall: the pin rule checks direct declarations</h3>
-<p>
-  <code>dependencies.require_pinned_constraint</code> implements a narrower concept than
-  &ldquo;every edge of the graph has a bounded range.&rdquo; In 0.31.0 the check is
-  <strong>direct-scoped</strong>. A resolved lockfile commit does not make an unbounded direct
-  declaration bounded; conversely, an unbounded transitive declaration alone is not this check's
-  failing case
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/src/apm_cli/policy/policy_checks.py" rel="noreferrer">direct pin check</a>).
-</p>
-<!--
-  ch9-direct-pin-negative-031: consumer dependencies excerpt from the controlled variant of
-  Fixtures/registry-graph/apm.yml. Fixtures/verify.py registry() changes only the direct
-  dependency's version to >=1.0.0, installs, then audits Fixtures/registry-graph/apm-policy.yml.
-  Reusable records: bounded-direct-unbounded-transitive (0), new-direct-intent (0),
-  unbounded-direct-fails-policy (1), in all-final.json.
-  Primary corrected setup: OpsRoot/registry_followup.py (not the initial registry_probes.py
-  invalid wildcard/routing case); policy-pin-direct-only-control (0),
-  registry-graph-direct-unbounded-install (0), policy-pin-direct-unbounded-control (1).
-  The primary equivalent policy is reg-graph/pin-policy.yml, name Bound direct constraints.
--->
-<figure class="code-example" id="ch9-direct-pin-negative-031">
-  <figcaption>
-    Deliberate <strong>direct</strong> violation: the <code>registry-graph/apm.yml</code> variant's
-    dependency excerpt, not a standalone manifest. The fixture retains its explicit registry routing.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-pin-direct-unbounded-control</code>,
-    exit <code>1</code>. <span class="needs-network">Loopback network only</span>, experimental
-    registry fixture; no public or private registry service is implied.
-  </figcaption>
-  <pre><code class="language-yaml">dependencies:
+<ul>
+  <li>
+    <code>dependencies.require_pinned_constraint</code> checks <strong>direct declarations</strong>.
+    A bounded range such as <code>^1.0.0</code> can satisfy it. A branch or a lone
+    <code>&gt;=1.0.0</code> doesn't, even if the lock resolves it to a specific commit.
+    Review transitive sources with the graph-wide source rules too.
+  </li>
+  <li>
+    <code>mcp.require_pinned_version</code> asks for an <strong>exact semantic version</strong>
+    on root registry MCP declarations, including development dependencies. It doesn't judge
+    self-defined or inherited servers. This tests the declaration; it isn't a content hash
+    or a guarantee that the registry fetch uses a version rather than the server name.
+  </li>
+  <li>
+    Under a non-empty active policy, transitive servers need an <code>mcp.allow</code> match
+    unless <code>mcp.trust_transitive: true</code> is effective. Review the smallest set of
+    names first. A policy allow doesn't satisfy a missing executable approval
+    (<a href="security-by-default.html#ch08-mcp-depth">Chapter 8</a>).
+  </li>
+</ul>
+<details>
+  <summary>Historical direct-pin control, 2026-09-16</summary>
+  <figure class="code-example" id="ch9-direct-pin-negative-031">
+    <figcaption>Excerpt from the 1.2 registry-graph exercise, not a standalone manifest. <span class="needs-network">Loopback network only</span>. <span class="apm-version">APM 0.31.0 &mdash; historical snapshot</span></figcaption>
+    <pre><code class="language-yaml">dependencies:
   apm:
     - registry: fixture
       id: operations/parent
       version: '>=1.0.0'</code></pre>
-</figure>
-<table>
-  <caption>Observed direct-scope control under a blocking pin policy; the registry graph has a real depth-two lock.</caption>
-  <thead>
-    <tr><th scope="col">Root's direct constraint</th><th scope="col">Transitive constraint</th><th scope="col">Audit result / probe</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>^1.0.0</code> (bounded)</td><td>Unbounded</td>
-      <td><code>0</code> &mdash; <code>policy-pin-direct-only-control</code></td>
-    </tr>
-    <tr>
-      <td><code>&gt;=1.0.0</code> (no upper bound)</td><td>Unbounded</td>
-      <td><code>1</code> &mdash; <code>policy-pin-direct-unbounded-control</code>;
-        <code>operations/parent: unbounded upper; pair with '&lt;X.Y' or use a caret range</code></td>
-    </tr>
-  </tbody>
-</table>
-<p>
-  Both controls use <code>require_pinned_constraint: true</code> with <code>enforcement: block</code>.
-  Use a bounded <em>direct</em> constraint to remediate this finding, then install and review the
-  resulting lock as <a href="the-lockfile-and-reproducibility.html">Chapter 6</a> taught.
-  The policy's definition of pinned includes bounded ranges; it is not limited to immutable SHAs.
-  Do not substitute the sample package's transitive <code>#main</code> edge as Ch9's failing pin demo.
-</p>
-
-<aside class="callout callout-warn">
-  <h3>Pitfall: registered targets and parsed trust fields are not complete enforcement</h3>
+  </figure>
   <p>
-    Plural <code>targets: [copilot, claude, cursor]</code> in <code>apm.yml</code> is a real authorized
-    target set, not a list of candidate hints. Yet against
-    <code>compilation.target.allow: [claude]</code>, <code>policy-target-plural-audit</code>
-    exited <code>0</code> and reported <code>No compilation target set in manifest</code>.
-    In <code>policy-target-singular-audit</code>, the singular <code>target: copilot</code>
-    made the <code>compilation-target</code> check itself fail:
-    <code>Target(s) ['copilot'] not in allowed list ['claude']</code>.
-    That run exited <code>1</code> and also had two missing-path baseline failures; it is not a
-    clean one-rule rollout example. Compare the target check, not just the exit code. The plural
-    result is an audit-input coverage limit, not permission to use disallowed targets. Keep your
-    intended plural declaration; use the dependency violation below for the audit-gate demonstration.
+    The earlier experiment kept an unbounded transitive declaration constant. With the
+    direct range <code>^1.0.0</code> the old audit passed; with the direct lower bound shown
+    here it failed. This is historical evidence, not a new registry run.
+  </p>
+</details>
+<aside class="callout callout-warn" id="ch9-team-targets">
+  <h3>Check the team, not the developer's current editor</h3>
+  <p>
+    In a Git checkout, <code>targets:</code> names the team. Without it APM can infer the team
+    from the lock and Git-tracked harness folders; <code>targets: []</code> explicitly declares
+    none. CI audit now judges that team as install does. A policy requiring a team target
+    isn't satisfied by an empty list. Personal harnesses are subject to the target allow
+    list, not the team inclusion requirement.
   </p>
   <p>
-    The target policy contract includes a second preflight over transitive MCP declarations using
-    <code>mcp.allow</code>, <code>mcp.deny</code>, and transport rules. That contract is distinct from
-    <code>mcp.trust_transitive</code>, which remains <strong>parsed but not enforced</strong>.
-    The actual depth-based declaration/CLI trust boundary, including
-    <code>--trust-transitive-mcp</code>, belongs to
-    <a href="security-by-default.html">Chapter 8</a>. Direct dependency MCP and depth-two MCP are not
-    interchangeable cases, and this chapter did not test a live MCP server or certify every
-    executable gate
-    (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/apm-policy.md" rel="noreferrer">policy's MCP boundary</a>).
+    To test, replace <code>rules.yml</code> in the exercise with just
+    <code>enforcement: block</code> and <code>compilation: {target: {allow: [copilot, claude]}}</code>.
+    The same audit and <code>apm install --policy ./rules.yml</code> both exited 1:
+    <code>compilation-target</code> named Cursor. The old plural-target blind spot isn't a
+    migration strategy. Decide whether the team needs Cursor or the policy needs changing.
   </p>
 </aside>
-<!-- Target controls: OpsRoot/policy_probes.py case-target-claude.yml; unchanged policy/apm.yml
-     for plural, cloned policy-singular/apm.yml replacing targets with target: copilot for singular.
-     Singular raw JSON: compilation-target, deployed-files-present, and content-integrity failed;
-     no claim that its exit 1 isolates target enforcement.
-     MCP boundaries: core-reference.md section 6, operations-reference.md OP08.3 / OP09.2. -->
 
-<h3 id="ch9-ci-authority">Protect CI's environment as well as its command</h3>
+<h3 id="ch9-ci-authority">Protect how CI chooses its source</h3>
 <p>
-  A required job is authoritative because you control its inputs, not because its command contains
-  <code>--ci</code>. The following <strong>isolated negative controls</strong> all used the same
-  missing-required-package block policy. They diagnose the enforcement boundary; they are
-  <strong>not CI configurations to copy</strong>.
+  Run the pilot below first. Then, in an isolated job, select
+  <code>APM_POLICY_SOURCE=./apm-policy.block.yml</code> for that job only. Leave the
+  checkout unchanged. What happens if another step supplies the warning file?
 </p>
-<!--
-  Bypass controls: Fixtures/policy/{apm.yml,apm-policy.block.yml}; OpsRoot/policy_probes.py and
-  policy_followup.py. Consumer-block variant is policy-follow-failclosed/apm.yml generated by
-  policy_followup.py; only policy.fetch_failure_default is added to the fixture manifest.
-  Rows map exactly to primary IDs below. The misleadingly named overrides-disable probe returned
-  0, not its original expected 1. Reusable: explicit-policy-beats-flag (1),
-  env-disables-explicit-policy (0, known_cli_limitation), all-final.json.
--->
+<figure class="code-example" id="ch9-source-selection">
+  <figcaption>Selected blocking base: compare replacement with addition, without changing the selected file. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm policy status --check --json
+apm audit --ci --no-fail-fast -f json
+apm audit --ci --policy ./apm-policy.warn.yml --no-fail-fast -f json
+apm audit --ci --policy-add ./apm-policy.warn.yml --no-fail-fast -f json
+apm install --policy ./apm-policy.warn.yml</code></pre>
+</figure>
 <table id="ch9-bypass-controls-031">
-  <caption>Observed APM 0.31.0 bypass controls. Exit <code>0</code> with missing policy checks is an authority failure, not compliance.</caption>
-  <thead>
-    <tr><th scope="col">Control condition</th><th scope="col">Actual audit result</th><th scope="col">Probe</th></tr>
-  </thead>
+  <caption>Same checkout and missing package. Only the authority changes.</caption>
+  <thead><tr><th scope="col">Input</th><th scope="col">Observed result</th></tr></thead>
   <tbody>
-    <tr>
-      <td>Explicit block policy, no bypass</td>
-      <td><code>1</code>; missing package fails</td>
-      <td><code>policy-explicit-control-no-bypass</code></td>
-    </tr>
-    <tr>
-      <td>Explicit policy plus <code>--no-policy</code></td>
-      <td><code>1</code>; explicit source beats the flag</td>
-      <td><code>policy-explicit-flag-only</code></td>
-    </tr>
-    <tr>
-      <td>Explicit policy with environment <code>APM_POLICY_DISABLE=1</code></td>
-      <td><strong><code>0</code>; only baseline checks, explicit policy suppressed</strong></td>
-      <td><code>policy-explicit-env-only</code></td>
-    </tr>
-    <tr>
-      <td>Explicit policy, environment disable, and <code>--no-policy</code></td>
-      <td><code>0</code>; still suppressed</td>
-      <td><code>policy-explicit-overrides-disable</code></td>
-    </tr>
-    <tr>
-      <td>Environment disable plus explicit policy and consumer fail-closed configuration</td>
-      <td><code>0</code>; fail-closed fetch posture does not defeat the disable switch</td>
-      <td><code>policy-disable-even-failclosed</code></td>
-    </tr>
+    <tr><th scope="row">Selected block policy alone</th><td>Status 0; CI audit 1. The source is the blocking file.</td></tr>
+    <tr><th scope="row">Audit with the warning file as <code>--policy</code></th><td>0. The audit replaced the project base; the violation still appears.</td></tr>
+    <tr><th scope="row">Audit with the warning file as <code>--policy-add</code></th><td>1. Both files appear in <code>policy.chain</code>; block wins.</td></tr>
+    <tr><th scope="row">Install with the warning file as <code>--policy</code></th><td>1. Install added the warning policy. The blocking requirement survived.</td></tr>
   </tbody>
 </table>
 <p>
-  Thus <strong>explicit <code>--policy</code> beats <code>--no-policy</code>, but not
-  <code>APM_POLICY_DISABLE=1</code></strong> in this release, despite broader precedence wording
-  in the help/docs. Protect the required workflow, its selected policy source, consumer settings,
-  and environment from unreviewed changes. Ensure the disable switch cannot arrive enabled in the
-  required job. Run status and audit under the same controlled inputs, inspect the
-  <strong>actual loaded source, outcome, enforcement, warnings, and effective rules</strong>, and
-  retain the rule findings. Require the resolution preflight to succeed; do not discard its failure
-  when a later command runs. A baseline-only exit <code>0</code> cannot establish organization compliance.
+  Remove the job-only selection before continuing. Since 1.0,
+  <code>apm audit --ci --policy ./apm-policy.block.yml --no-policy</code> is a
+  <strong>usage error, exit 2</strong>, just like the contradictory install flags.
+  Remove the conflicting input; don't interpret a usage error as a failed policy check.
+  The skip flag also conflicts with an active <code>APM_POLICY_SOURCE</code>.
+</p>
+<p>
+  Keep <code>APM_POLICY_DISABLE</code> out of the required job's environment. Without a
+  required machine baseline it can suppress even an explicitly named policy. Protect the
+  workflow, the source and its credentials from unreviewed changes. Require the expected
+  source and <code>policy.enforced: true</code> in the report. If the policy can't load,
+  expect an error rather than a normal list of findings
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/audit.md" rel="noreferrer">audit options and report contract</a>).
 </p>
 
-<h3 id="ch9-fetch-failure">Fail closed from the consumer, before the first fetch</h3>
+<h3 id="ch9-fetch-failure">What happens before the first fetch?</h3>
 <p>
-  An unread remote policy cannot tell a consumer what to do when fetching it fails.
-  Put the failure default in the consumer's reviewed <code>apm.yml</code> when policy availability is
-  mandatory. This is distinct from <code>fetch_failure</code> inside the policy, and from the
-  violation-mode <code>enforcement</code> dial:
+  A cached policy can say <code>fetch_failure: block</code>. A new runner can't read a
+  policy it has never received. If discovery is mandatory, make that first decision in
+  the consumer and require a successful status check.
 </p>
-<!--
-  ch9-consumer-failclosed-031: exact apm.yml fragment added to copies of Fixtures/policy by
-  OpsRoot/policy_followup.py: policy-follow-failclosed, policy-first-fetch, policy-pin-nonempty.
-  Primary records: policy-explicit-malformed-failclosed (1), policy-cold-fetch-consumer-block (1),
-  policy-pin-nonempty-mismatch-failclosed (1). The last also retains a genuine fixture policy.hash.
-  This fragment is not in the exported no-remote rehearsal manifest and is not an invented fixture.
--->
 <figure class="code-example" id="ch9-consumer-failclosed-031">
-  <figcaption>
-    Consumer <code>apm.yml</code> fragment used by the recorded
-    <code>policy_followup.py</code> controls, based on the current <code>policy/</code> fixture.
-    <span class="apm-version">APM 0.31.0</span>;
-    <code>policy-cold-fetch-consumer-block</code> returned <code>1</code> on a synthetic HTTPS
-    <code>503</code>. <span class="needs-network">Loopback network only</span>.
-  </figcaption>
+  <figcaption>Append to a separate copy of the pilot's <code>apm.yml</code> after establishing the baseline, not to the policy file. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre><code class="language-yaml">policy:
   fetch_failure_default: block</code></pre>
 </figure>
-<p>
-  A consumer <code>policy.hash</code> pins the fetched policy's raw bytes; it is not a publisher
-  signature. In the nonempty-policy test, adding only a harmless comment broke that pin.
-  Status with <code>--check</code> rejected the mismatch, but audit with the default consumer
-  posture still exited <code>0</code> and skipped policy. Adding the setting above made the same
-  audit visibly fail with <code>Policy fetch failed: Policy hash mismatch</code>, exit <code>1</code>.
+<p id="ch9-fetch-controls-031">
+  In the test repository with no remote, ordinary discovery initially warned and skipped
+  policy. After this edit the same CI audit exited 1: it couldn't determine the organization.
+  A missing explicitly selected source also failed without this setting. If you pin source
+  bytes with <code>policy.hash</code>, review that change alongside the authority it binds.
+  It isn't a hash of an additional <code>install --policy</code> file.
 </p>
-<table id="ch9-fetch-controls-031">
-  <caption>Actual APM 0.31.0 audit exits with the disable switch absent; all baselines were clean.</caption>
-  <thead>
-    <tr><th scope="col">Bounded failure control</th><th scope="col">Default consumer posture</th><th scope="col">Consumer <code>block</code></th><th scope="col">Probe pair</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Cold first HTTPS fetch returns <code>503</code>; no cache</td>
-      <td><code>0</code>, warning and policy skipped</td><td><code>1</code>, fetch failure</td>
-      <td><code>policy-cold-fetch-default-warn</code> / <code>policy-cold-fetch-consumer-block</code></td>
-    </tr>
-    <tr>
-      <td>Explicit local policy has the wrong list type</td>
-      <td><code>0</code>, policy skipped</td><td><code>1</code>, malformed policy rejected</td>
-      <td><code>policy-explicit-malformed-default</code> / <code>policy-explicit-malformed-failclosed</code></td>
-    </tr>
-    <tr>
-      <td>Fetched nonempty policy no longer matches <code>policy.hash</code></td>
-      <td><code>0</code>, mismatch warning and policy skipped</td><td><code>1</code>, hash mismatch failure</td>
-      <td><code>policy-pin-nonempty-mismatch-audit</code> / <code>policy-pin-nonempty-mismatch-failclosed</code></td>
-    </tr>
-  </tbody>
-</table>
-<!-- Fetch inputs/byte pin: OpsRoot/policy_followup.py; valid nonempty bytes and SHA-256 are
-     constructed there, then one harmless comment is added. policy-pin-nonempty-valid: status 0;
-     policy-pin-nonempty-mismatch-status: status --check 1. TLS verification remained enabled.
-     Stale controls: OpsRoot/final_edge_probes.py policy-stale, actual TTL 1 expiration,
-     policy-stale-fetch-block-status (1), policy-stale-fetch-block-audit (0). -->
-<p>
-  Freshness is another separate check. After a real one-second cache TTL expired and refresh returned
-  <code>503</code>, a cached policy with <code>fetch_failure: block</code> gave status
-  <code>--check</code> exit <code>1</code> (<code>outcome: cached_stale</code>), while audit evaluated
-  the cached rules and exited <code>0</code> on that compliant fixture. If freshness is mandatory,
-  require the resolution preflight <em>as well as</em> rule audit. These anonymous loopback results
-  narrow the broad fail-closed wording in the
-  <a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/policy-reference.md" rel="noreferrer">target policy reference</a>;
-  they do not certify a live organization's policy service.
-</p>
-
 <aside class="leader-callout">
   <h3>For engineering leaders</h3>
   <p>
-    Turning on governance is <strong>change management, not a config toggle</strong>. The instinct to flip
-    <code>enforcement: block</code> on day one is the fastest way to break every repo at once and burn the
-    org's trust in the whole program. Sequence it instead: ship in <code>warn</code>, <em>measure</em> the
-    fleet-wide violations through Code Scanning for a sprint or two, have teams <em>fix the top offenders</em>,
-    then <code>block</code> a small, remediated rule set or a stricter child <strong>scope</strong>;
-    all rules in that effective child policy share its enforcement mode. Governance that earns trust by
-    making a problem visible before it becomes blocking will stick; governance that fails everyone's build
-    on a Tuesday will be disabled by Wednesday. Decide three things explicitly: <em>who owns the org policy
-    repo</em> (protected by CODEOWNERS/branch protection), <em>which rules are high-risk enough to block
-    first</em>, and <em>how exceptions are granted</em> &mdash; upward, at the parent, in a file that
-    doubles as your audit log. Protect the required CI job's environment and selected policy too:
-    a green baseline with policy disabled is not governance. Record the pinned
-    <span class="apm-version">APM 0.31.0</span> version; the engine remains early preview.
+    Decide who owns the parent policy and who can approve an exception. Ask for the number
+    of affected repositories, the rule and subject of each finding, and a named remediation
+    owner. One missing package can produce two warned checks. Counting either green jobs
+    or raw check totals will give you the wrong rollout decision.
+  </p>
+  <p>
+    Start with a small rule set or a narrow pilot. Raising a child's mode to
+    <code>block</code> affects its entire effective policy, including inherited rules.
+    Test the intended failure and an unaffected checkout before requiring that job.
   </p>
 </aside>
 
@@ -818,48 +383,24 @@ dependencies:
 <aside class="meridian-beat">
   <h3>Meridian</h3>
   <p>
-    Meridian's <strong>platform team</strong> owns the security-review thread that
-    <a href="security-by-default.html">Chapter 8</a> opened. Catching one sketchy transitive MCP server in
-    one install was good; encoding the org's rules so <em>every</em> repo inherits them is the goal. They
-    rehearse a <code>warn</code> pilot for <code>meridian-checkout</code>: reviewed sources
-    <code>microsoft/**</code>, <code>github/awesome-copilot/**</code>, and
-    <code>meridian-finance/**</code>; a deny for the sketchy org; bounded direct constraints; approved
-    MCP declarations; and their existing Copilot, Claude Code, and Cursor destinations.
-    For two sprints they <strong>measure</strong> findings, then <strong>remediate</strong> the top
-    offenders before moving the piloted scope to <strong>block</strong>. They keep the reviewed
-    authority in <code>meridian-finance/.github</code> and protect the CI job that consumes it.
+    Meridian's platform team plans two sprints of warnings for <code>meridian-checkout</code>
+    before blocking. Its proposed source is <code>meridian-finance/.github</code>; the team
+    checks whether <code>.github-private</code> already takes precedence. They want approved
+    package sources, explicit MCP decisions and the three existing checkout targets. Before
+    touching the shared policy, Anika asks the team to demonstrate a single failure locally.
   </p>
 </aside>
+<h3 id="ch9-current-rehearsal">One missing package, two outcomes</h3>
 <p>
-  Keep the rehearsal smaller than the rollout. A missing required package cleanly isolates the
-  <a href="#ch9-enforcement-dial">warn/block dial</a>, without relying on plural-target audit coverage,
-  a transitive pin violation, or access to Meridian's private sources.
+  Copy <code>backend/examples/updates/1.2/operations/policy</code> into a new local Git
+  repository with no remote. Include <code>.apm/instructions/notice.instructions.md</code>
+  and the policy files. Omit the old <code>apm.lock.yaml</code>; let 1.0.0 create its own.
+  Use a clean session with no project policy selection. If a machine policy already applies,
+  keep it in place and account for its restrictions.
 </p>
-
-<h3 id="ch9-current-rehearsal">A minimal current warn/block rehearsal</h3>
-<p>
-  Use <code>backend/examples/updates/1.2/operations/policy/</code>, <strong>not</strong> the similarly
-  named historical Chapter 9 files. Copy the whole fixture, including its local
-  <code>.apm/</code> instruction and genuine <code>apm.lock.yaml</code>, into a fresh, short scratch
-  directory with isolated HOME/config/cache and no git remote. Do not execute it in the long book
-  checkout or alter the book's dependencies. The
-  <a href="https://github.com/webmaxru/agent-package-manager-book/blob/main/backend/examples/updates/1.2/operations/README.md" rel="noreferrer">fixture runner instructions</a>
-  describe this isolation; the runner's <code>policy</code> suite also reproduces the labelled bypass
-  limitation, rather than hiding it.
-</p>
-<!-- ch9-pilot-manifest-031: complete Fixtures/policy/apm.yml, including its authored comment.
-     Source content: Fixtures/policy/.apm/instructions/notice.instructions.md.
-     Genuine lock: Fixtures/policy/apm.lock.yaml; no lock edits or root dependency changes.
-     Primary materialization/baseline: policy-install, policy-restore, policy-frozen, policy-audit-ci,
-     all 0. Reusable: policy-frozen and policy-ci in all-final.json. -->
 <figure class="code-example" id="ch9-pilot-manifest-031">
-  <figcaption>
-    <code>policy/apm.yml</code> &mdash; the current local consumer, with Meridian's three targets.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-frozen</code> and
-    <code>policy-audit-ci</code> observed <code>0 / 0</code>, offline. The full fixture is required.
-  </figcaption>
-  <pre><code class="language-yaml"># Local policy rehearsals use explicit --policy; this is not a published authority.
-name: operations-policy
+  <figcaption>Root <code>apm.yml</code>. A local instruction gives the gate real files to verify. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml">name: operations-policy
 version: 1.0.0
 description: Safe local policy rehearsal.
 targets: [copilot, claude, cursor]
@@ -868,188 +409,88 @@ dependencies:
   mcp: []
 includes: auto</code></pre>
 </figure>
-<p>
-  First materialize the unchanged locked local content and establish that the baseline is clean.
-  This fixture deliberately has no org remote; its successful baseline audit is <em>not</em>
-  organization-policy compliance. Do not add the production consumer fail-closed setting to this
-  no-authority baseline and expect it to remain green.
-</p>
-<!-- ch9-pilot-baseline-031: exact primary argv from policy-frozen and policy-audit-ci.
-     The latter really warned about no git remote and skipped policy; no bypass flag was used. -->
 <figure class="code-example" id="ch9-pilot-baseline-031">
-  <figcaption>
-    Baseline-only control in the complete scratch fixture.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-frozen</code> /
-    <code>policy-audit-ci</code>, observed <code>0 / 0</code>, offline.
-  </figcaption>
-  <pre><code class="language-powershell">&amp; $Apm install --frozen
-# exit 0: local deployment restored; lock unchanged
-
-&amp; $Apm audit --ci --no-fail-fast -f json
-# exit 0: baseline clean
-# Warning: Could not determine org from git remote; enforcement skipped</code></pre>
+  <figcaption>Build the lock and establish a clean deployment before introducing a violation. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm install
+apm install --frozen
+apm audit --ci --no-fail-fast -f json</code></pre>
 </figure>
 <p>
-  Now use one policy-only finding: the manifest does not declare
-  <code>example-org/required-review-package#v1.0.0</code>. This is a deliberately absent fixture name,
-  <strong>not a package you should try to fetch</strong>. Audit checks the declaration; it does not
-  install that missing requirement.
+  All three exited 0. With no remote and no machine policy the audit reported
+  <code>policy.enforced: false</code>. Good enough for the baseline, not for the final job.
+  Next compare two files that require the same absent package. This audit doesn't fetch it.
 </p>
-<!-- ch9-pilot-warn-031: exact Fixtures/policy/apm-policy.warn.yml.
-     Primary policy-status-warn (0), policy-audit-warn (0); reusable policy-warning (0). -->
 <figure class="code-example" id="ch9-pilot-warn-031">
-  <figcaption>
-    <code>policy/apm-policy.warn.yml</code> &mdash; measure one missing requirement.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-audit-warn</code>,
-    observed exit <code>0</code> <em>with a finding</em>, offline.
-  </figcaption>
-  <pre><code class="language-yaml"># An absent required package is a policy-only violation; nothing is fetched.
-name: Operations warning rehearsal
+  <figcaption><code>apm-policy.warn.yml</code>: measure the gap. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml">name: Operations warning rehearsal
 enforcement: warn
 dependencies:
   require: [example-org/required-review-package#v1.0.0]</code></pre>
 </figure>
-<!-- ch9-pilot-block-031: exact Fixtures/policy/apm-policy.block.yml.
-     Primary policy-status-block (0), policy-audit-block (1); reusable policy-blocking (1). -->
 <figure class="code-example" id="ch9-pilot-block-031">
-  <figcaption>
-    <code>policy/apm-policy.block.yml</code> &mdash; the identical rule becomes blocking.
-    <span class="apm-version">APM 0.31.0</span>; <code>policy-audit-block</code>,
-    observed exit <code>1</code>, offline. The different display name does not change the rule.
-  </figcaption>
-  <pre><code class="language-yaml"># Same violation as warn; only the outcome dial changes.
-name: Operations blocking rehearsal
+  <figcaption><code>apm-policy.block.yml</code>: test the same gap as a rejection. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml">name: Operations blocking rehearsal
 enforcement: block
 dependencies:
   require: [example-org/required-review-package#v1.0.0]</code></pre>
 </figure>
-<p>
-  Inspect each actual policy source, then audit that same file in the same controlled environment.
-  Both status checks succeed because the policies load; the audits tell you what enforcement does
-  to the same violation:
-</p>
-<!-- ch9-pilot-audits-031: exact primary argv from policy-status-warn, policy-audit-warn,
-     policy-status-block, policy-audit-block; all run against the current full policy fixture.
-     Comments and following table select observed fields, not a fabricated complete transcript.
-     Raw audit counts were 31/31/0 for warn and 31/30/1 for block; do not generalize totals. -->
 <figure class="code-example" id="ch9-pilot-audits-031">
-  <figcaption>
-    Load and evaluate the two policies. <span class="apm-version">APM 0.31.0</span>, offline;
-    <code>policy-status-warn</code> / <code>policy-audit-warn</code>: <code>0 / 0</code>;
-    <code>policy-status-block</code> / <code>policy-audit-block</code>: <code>0 / 1</code>.
-  </figcaption>
-  <pre><code class="language-powershell">&amp; $Apm policy status --policy-source ./apm-policy.warn.yml --json --check
-# exit 0: source file:apm-policy.warn.yml; outcome found; enforcement warn
-# rule_counts.dependencies_require: 1
-&amp; $Apm audit --ci --policy ./apm-policy.warn.yml --no-fail-fast -f json
-# exit 0: required-packages finding is reported as passed (enforcement: warn)
-
-&amp; $Apm policy status --policy-source ./apm-policy.block.yml --json --check
-# exit 0: source file:apm-policy.block.yml; outcome found; enforcement block
-# rule_counts.dependencies_require: 1
-&amp; $Apm audit --ci --policy ./apm-policy.block.yml --no-fail-fast -f json
-# exit 1: required-packages failed; the same package is still missing</code></pre>
+  <figcaption>Inspect and evaluate each policy. Expected exits: 0, 0, 0, 1. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm policy status --policy-source ./apm-policy.warn.yml --json --check
+apm audit --ci --policy ./apm-policy.warn.yml --no-fail-fast -f json
+apm policy status --policy-source ./apm-policy.block.yml --json --check
+apm audit --ci --policy ./apm-policy.block.yml --no-fail-fast -f json</code></pre>
 </figure>
-<table>
-  <caption>Selected <code>required-packages</code> fields from the actual warn/block JSON reports.</caption>
-  <thead>
-    <tr><th scope="col">Policy</th><th scope="col"><code>passed</code></th><th scope="col"><code>message</code></th><th scope="col"><code>details</code> entry</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>warn</code></td><td><code>true</code></td>
-      <td><code>1 required package(s) missing from manifest (enforcement: warn)</code></td>
-      <td><code>example-org/required-review-package</code></td>
-    </tr>
-    <tr>
-      <td><code>block</code></td><td><code>false</code></td>
-      <td><code>1 required package(s) missing from manifest</code></td>
-      <td><code>example-org/required-review-package</code></td>
-    </tr>
-  </tbody>
-</table>
 <p>
-  This deliberately holds the violation constant so the final failure is visible. In Meridian's
-  rollout, <strong>remediation happens before the switch</strong>: satisfy the reviewed requirement
-  or amend it at the owning parent, then re-audit before enforcing. Both JSON modes identify the
-  offending package; block is not the first opportunity to find its name. The standards package
-  they will produce in <a href="becoming-a-producer.html">Chapter 10</a> gives that future requirement
-  something real to name.
+  Find <code>required-packages</code> and <code>required-packages-deployed</code>.
+  The warning run reports both as <code>passed: true</code> and <code>warned: true</code>.
+  <code>summary.warned</code> is 2, but both details point to the same package.
+  <code>policy_attribution</code> names <code>dependencies.require</code>. The blocking run
+  reports both as failed. The project didn't change between those runs.
 </p>
+<p>
+  Compare the install path too. With the lock present and <code>CI=true</code>,
+  <code>apm install --policy ./apm-policy.warn.yml</code> ran frozen, printed a single warning
+  about the undeclared requirement and exited 0. Changing just the policy argument to
+  <code>./apm-policy.block.yml</code> stopped the install with exit 1.
+</p>
+<p>
+  A SARIF report can carry the warning into a code-scanning workflow. In this exercise
+  <code>apm audit --ci --policy ./apm-policy.warn.yml -f sarif</code> produced one
+  <code>required-packages</code> warning. Generating the report doesn't upload it.
+</p>
+<ol>
+  <li><strong>Warn.</strong> Rehearse a rule with a known violation, then verify that the protected job reads the intended authority.</li>
+  <li><strong>Measure.</strong> Group findings by repository, rule and affected package or server. Record unavailable sources separately.</li>
+  <li><strong>Remediate.</strong> Review the real required package before adding it, or ask the policy owner to correct the requirement. Refresh the lock and repeat the audit. Don't install the example's invented dependency.</li>
+  <li><strong>Block.</strong> Require the check only after the pilot passes and the negative control still fails. Repeat in the next group of repositories.</li>
+</ol>
 <aside class="callout callout-info" id="ch9-evidence-scope">
-  <h3>Evidence scope and historical samples</h3>
+  <h3>What this rehearsal establishes</h3>
   <p>
-    The current exercise demonstrates local schema loading, baseline-clean warn/block audits, and
-    local tighten-only inheritance. The separate registry and HTTPS controls are loopback-only;
-    they do not prove private-host discovery, live MCP behavior, or policy publication. Full
-    probe mappings and limitations are recorded in the
-    <a href="https://github.com/webmaxru/agent-package-manager-book/blob/main/content/research/updates/1.2/operations-reference.md" rel="noreferrer">edition 1.2 operations reference, OP09</a>.
-    These are explorer observations, not a blanket certification of every policy feature.
+    These results cover local selection, layering and enforcement. Live discovery in
+    Meridian's private organization is <span class="needs-network">SKIPPED-needs-network</span>:
+    no private repository or access was supplied. No policy was published.
   </p>
   <p>
-    <strong>Historical verification retained:</strong> the four files in
-    <code>backend/examples/ch09/</code> &mdash; <code>apm-policy.warn.yml</code>,
-    <code>apm-policy.block.yml</code>, <code>apm-policy.min-warn.yml</code>, and
-    <code>apm-policy.min-block.yml</code> &mdash; remain
-    <span class="apm-version">apm v0.23.1, verified 2026-07-02; not rerun at 0.31.0</span>.
-    Their old transcripts and comments are not this edition's behavioral evidence. Resolving
-    Meridian's private <code>meridian-finance/meridian-standards</code>, the registry
-    <code>io.github.github/github-mcp-server</code>, and publishing/discovering the real org policy
-    remain <span class="needs-network">SKIPPED-needs-network</span>; no such artifacts or access
-    were supplied for this update.
+    The four earlier files in <code>backend/examples/ch09/</code> &mdash;
+    <code>apm-policy.warn.yml</code>, <code>apm-policy.block.yml</code>,
+    <code>apm-policy.min-warn.yml</code> and <code>apm-policy.min-block.yml</code> &mdash;
+    remain <span class="apm-version">apm v0.23.1, verified 2026-07-02; not rerun at 0.31.0</span>.
+    They are historical snapshots, not the files used here.
   </p>
 </aside>
 
 <!-- SLOT: recap-and-next -->
 <h3>Recap</h3>
 <ul>
-  <li>
-    <strong>Security vs. governance are two questions at one gate.</strong>
-    <span class="property property--security">Security</span> checks integrity and scoped trust;
-    <span class="property property--governance">Governance</span> asks &ldquo;is it allowed
-    <em>here</em>?&rdquo; Neither an allow list nor a clean scan proves benign intent.
-    Policy gates installation, not the live agent's capabilities.
-  </li>
-  <li>
-    <strong>Write and inspect the real schema.</strong> Target rules use
-    <code>compilation.target.allow</code>. Unknown top-level keys warn; known invalid types fail
-    parsing. <code>allow: null</code> = no opinion, <code>[]</code> = allow nothing;
-    deny wins. Status resolution is not rule compliance.
-  </li>
-  <li>
-    <strong>Know each check's scope.</strong> Install discovers policy automatically; explicit
-    sources belong to status and CI audit. The pin rule checks direct declarations, plural-only
-    target audit has a coverage gap, and <code>mcp.trust_transitive</code> is parsed but not enforced.
-    Keep <a href="security-by-default.html">Chapter 8</a>'s actual MCP trust boundary separate.
-  </li>
-  <li>
-    <strong>The rollout is warn &rarr; measure &rarr; remediate &rarr; block.</strong>
-    The same missing requirement audited <code>0</code> in warn and <code>1</code> in block.
-    Baseline and mandatory-hash failures are not made harmless by the warn dial.
-  </li>
-  <li>
-    <strong>Inheritance is tighten-only.</strong> Enterprise&nbsp;&rarr;&nbsp;org&nbsp;&rarr;&nbsp;repo:
-    allows intersect, deny/require lists union, severity escalates. Local <code>extends</code>
-    works; empty child lists cannot erase parent restrictions. Warm cache must retain them too.
-    Exceptions require parent-owner review.
-  </li>
-  <li>
-    <strong>Protect the enforcement point.</strong> Host-specific discovery, consumer
-    <code>policy.fetch_failure_default: block</code>, the actual loaded policy, and controlled CI
-    inputs matter. Explicit policy beats the bypass flag, not the observed environment disable.
-    A hash mismatch alone did not guarantee audit failure.
-  </li>
-  <li>
-    <strong>The engine remains early preview at <span class="apm-version">APM 0.31.0</span>.</strong>
-    Pin the executable and retain both successful and deliberately failing controls; historical
-    0.23.1 examples are not fresh verification.
-  </li>
+  <li>Check scope, authority and effective rules before deciding what an audit proves.</li>
+  <li>Keep the parent when adding restrictions. Replacing the audit source is a different operation.</li>
+  <li>Count and resolve the warnings, then prove the intended failure before turning on blocking.</li>
 </ul>
 <h3>Next</h3>
 <p>
-  You have now consumed, locked, maintained, secured, and governed agent context &mdash; the full
-  four-property arc for a <em>consumer</em>. <a href="becoming-a-producer.html">Chapter 10 &mdash; Becoming
-  a Producer</a> flips the perspective: packaging and publishing your own reusable skills, prompts, and
-  plugins so other teams install them through the same loop &mdash; and shipping them shaped to pass the
-  very <span class="property property--governance">Governance</span> gate you just wrote.
+  Meridian now knows what it expects from a package. In
+  <a href="becoming-a-producer.html">Chapter 10 &mdash; Becoming a Producer</a> the team
+  changes sides and prepares context that another team can inspect, install and govern.
 </p>

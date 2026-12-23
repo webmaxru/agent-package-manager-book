@@ -161,7 +161,8 @@
             <li>MCP servers</li>
             <li>AGENTS.md</li>
             <li>SKILL.md</li>
-            <li>MCP</li>
+            <li>target matrix</li>
+            <li>Windsurf hook migration</li>
             </ul>
           </aside>
           <aside class="metadata-card" aria-labelledby="depends-heading">
@@ -177,18 +178,8 @@
           <h2 id="objective"><a class="anchor-link" href="#objective" aria-label="Link to Objective section">Objective</a></h2>
           <div class="section-content" data-content-slot="objective">
 <p>
-  After this chapter you can name the seven primitive types APM manages &mdash; instruction, prompt,
-  skill, agent, plugin, MCP server, and hook &mdash; tell the three that look alike apart by
-  <em>who triggers them</em>, explain that APM is built <em>on</em> the open AGENTS.md, SKILL.md, and
-  MCP standards rather than replacing them, and describe how supported context is projected or
-  registered for selected harnesses. Naming the primitives is what makes a context declaration
-  <span class="property property--portability">portable</span> and a security decision
-  <span class="property property--governance">governable</span> in the chapters ahead.
-</p>
-<p>
-  <strong>Version scope:</strong> the inspected CLI for this update is
-  <span class="apm-version">apm v0.31.0</span>. Material labeled v0.23.1 is a retained historical
-  snapshot, not evidence of a fresh v0.31.0 execution.
+  After this chapter you can choose a primitive for a checkout task, distinguish it from the
+  package that delivers it and predict which files to look for in each selected harness.
 </p>
           </div>
         </section>
@@ -197,181 +188,68 @@
           <div class="section-content" data-content-slot="concept-theory">
 <h3>You can't package what you can't name</h3>
 <p>
-  In <a href="the-context-problem.html">Chapter 1</a> the team's agent context was an undifferentiated
-  pile &mdash; &ldquo;an AI setup,&rdquo; &ldquo;some rules,&rdquo; &ldquo;that prompt.&rdquo; You can't
-  declare a pile in a manifest, pin it in a lockfile, or gate it in a policy. Before any of that, each
-  item needs a <em>type</em>. That is the whole job of this chapter: hand you the nouns.
-  <a href="lessons-from-package-managers.html">Chapter 2</a> showed that names and namespaces are what
-  tame ambiguity in package managers; here we give agent context its names.
+  &ldquo;Check that a retry doesn't charge the customer twice.&rdquo; Where should that sentence go?
+  In the rules for every payment change? In a checklist you call before merging? Or in a guide
+  to testing retries, complete with examples and a table of failure cases?
 </p>
 <p>
-  APM's word for a typed unit is a <strong>primitive</strong> &mdash; &ldquo;the atomic unit APM
-  ships.&rdquo; The supported kinds are instructions, skills, prompts, agents, hooks, commands, plugins,
-  and MCP servers
-  (<a href="https://microsoft.github.io/apm/concepts/glossary/" rel="noreferrer">glossary</a>) &mdash;
-  though &ldquo;command&rdquo; is a <em>prompt</em> as some harnesses project it rather than a separate
-  thing to author, and the experimental <code>canvas</code> type is out of scope here, which leaves
-  <strong>seven</strong> authorable types. A
-  primitive is not the same as a <em>package</em>: a package is the unit of distribution and can bundle
-  many primitives. An <code>apm.yml</code> is one supported package signal, not a prerequisite for every
-  consumable skill or plugin. Nor is every repository file a primitive: declarations, supported layouts,
-  and classification determine what can deploy
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/package-types.md" rel="noreferrer">v0.31.0 package types</a>).
-  The <a href="#ch3-layout-authority">declaration-first boundary</a> below makes that distinction concrete.
+  Same sentence. Three quite different jobs. <a href="the-context-problem.html">Chapter 1</a>
+  gave us a pile of files and <a href="lessons-from-package-managers.html">Chapter 2</a> a way
+  to identify their sources. Before you pick a package, decide <em>when you need its contents</em>.
+  Otherwise you can reproduce the wrong setup perfectly.
+</p>
+<p>
+  A <strong>primitive</strong> is a unit of agent context, such as an instruction or skill.
+  A <strong>package</strong> is a unit you distribute. It might be one skill, or a whole plugin.
+  The <strong>harness</strong> is the tool that consumes the result. APM calls the destination
+  you select for that tool a <strong>target</strong>. APM can write a file; the harness decides
+  whether to read it. That's the boundary of
+  <span class="property property--portability">portability</span>
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/concepts/how-apm-works.md" rel="noreferrer">how APM works</a>).
 </p>
 
-<h4>The primitive vocabulary</h4>
+<h4>Instruction, prompt or skill?</h4>
 <p>
-  APM manages seven primitive types you'll meet daily. The point of the vocabulary is that they are
-  <em>not</em> interchangeable: each has a different trigger, cost, and blast radius. Read the middle
-  column carefully &mdash; <em>who (or what) invokes it</em> is the axis that keeps the types straight.
+  Think about who asks for the work. An instruction supplies guidance without a separate request,
+  possibly only for matching files. You deliberately invoke a prompt. A skill advertises a capability
+  through its description; a harness may select it for a matching task or let you ask for it directly.
+  &ldquo;May&rdquo; matters. Don't make a critical payment check depend on a model remembering to
+  pick a skill. Put the invariant in the code and test it.
 </p>
-<!-- Vocabulary deltas: RunRoot/core-probes/projects/portable, probe ch3-plugin-native;
-     backend/examples/updates/1.2/operations/hooks, probe hooks-install. -->
 <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch3-primitive-vocabulary">
-  <caption>
-    The seven primitive types APM manages, by trigger. Definitions condensed from APM's
-    &ldquo;what APM manages&rdquo; table and primitive catalogue
-    (<a href="https://microsoft.github.io/apm/concepts/what-is-apm/" rel="noreferrer">What is APM?</a>,
-    <a href="https://microsoft.github.io/apm/concepts/primitives-and-targets/" rel="noreferrer">primitives
-    and targets</a>).
-  </caption>
-  <thead>
-    <tr>
-      <th scope="col">Primitive</th>
-      <th scope="col">What it is</th>
-      <th scope="col">Who invokes it</th>
-      <th scope="col">Problem it solves</th>
-    </tr>
-  </thead>
+  <caption>Meridian's vocabulary for reviewing a package, including the container and the connection it can bring.</caption>
+  <thead><tr><th scope="col">Item</th><th scope="col">What you review</th><th scope="col">When it matters</th></tr></thead>
   <tbody>
-    <tr>
-      <td><strong>Instruction</strong></td>
-      <td>Repository-scoped guardrails and coding standards, scoped by file glob</td>
-      <td><em>Nobody</em> &mdash; ambient, read on every turn (always-on)</td>
-      <td>Persistent rules you never have to re-state</td>
-    </tr>
-    <tr>
-      <td><strong>Prompt</strong></td>
-      <td>A parameterized, runnable workflow &mdash; &ldquo;a callable program for an LLM&rdquo;</td>
-      <td><em>You</em> &mdash; explicitly, by name (you run it)</td>
-      <td>A repeatable multi-step task or checklist on demand</td>
-    </tr>
-    <tr>
-      <td><strong>Skill</strong></td>
-      <td>Model-invocable know-how &mdash; a <code>SKILL.md</code> folder plus bundled resources</td>
-      <td><em>The model</em> &mdash; when a task matches its description (it reaches for it)</td>
-      <td>Specialized capability loaded only when relevant</td>
-    </tr>
-    <tr>
-      <td><strong>Agent</strong></td>
-      <td>A persona with its own scope, tools, and system prompt</td>
-      <td>The user or orchestrator selects it as the acting persona</td>
-      <td>A bounded specialist instead of one generalist</td>
-    </tr>
-    <tr>
-      <td><strong>Plugin</strong></td>
-      <td>A packaging format bundling related primitives</td>
-      <td>Installed once; projected or registered whole <a href="#ch3-plugin-formats">according to format</a></td>
-      <td>Shipping a set of primitives together</td>
-    </tr>
-    <tr>
-      <td><strong>MCP server</strong></td>
-      <td>An external tool or data connection over Model Context Protocol</td>
-      <td>The agent at runtime, when it calls that tool</td>
-      <td>Governed access to outside tools and data</td>
-    </tr>
-    <tr>
-      <td><strong>Hook</strong></td>
-      <td>A target-specific callback at a harness event, such as session start or a tool call</td>
-      <td>The harness runtime, automatically at that event</td>
-      <td>Deterministic automation around tool calls</td>
-    </tr>
+    <tr><th scope="row">Instruction</th><td>Rule text and any file patterns</td><td>During relevant work, without naming a task</td></tr>
+    <tr><th scope="row">Prompt</th><td>A named task, inputs and expected result</td><td>A reviewer requests the checklist</td></tr>
+    <tr><th scope="row">Skill</th><td>A folder containing <code>SKILL.md</code>, references and any helpers</td><td>The task needs specialist know-how</td></tr>
+    <tr><th scope="row">Agent</th><td>A specialist's instructions, tool choices and limits</td><td>A user or orchestrator selects that specialist</td></tr>
+    <tr><th scope="row">Hook</th><td>An event, a filter and the action it can trigger</td><td>The harness handles a matching event</td></tr>
+    <tr><th scope="row">Plugin</th><td>A package of capabilities and its registration</td><td>The harness can enable or load the package as a unit</td></tr>
+    <tr><th scope="row">MCP server configuration</th><td>A process or endpoint, arguments and environment references</td><td>The harness can connect to an external tool</td></tr>
   </tbody>
 </table></div>
-
-<aside class="callout callout-info">
-  <h3>The one distinction to get right: instruction &ne; prompt &ne; skill</h3>
-  <p>
-    All three are &ldquo;markdown that steers the agent,&rdquo; so they blur together. They differ by
-    <em>who triggers them</em> and <em>what shape they take</em>. An <strong>instruction</strong> is
-    never invoked &mdash; it is ambient guidance read on every turn inside its <code>applyTo</code>
-    glob. A <strong>prompt</strong> is invoked by a human, by name &mdash; a parameterized workflow,
-    &ldquo;a callable program for an LLM.&rdquo; A <strong>skill</strong> is invoked by the model,
-    autonomously, through <em>progressive disclosure</em>: the agent sees only the skill's name and
-    description until a task matches, then loads the full <code>SKILL.md</code> and any bundled scripts.
-    The mnemonic to keep:
-    <em>instruction = always on; prompt = you run it; skill = the model reaches for it</em>
-    (<a href="https://microsoft.github.io/apm/concepts/primitives-and-targets/" rel="noreferrer">primitives
-    and targets</a>).
-  </p>
-</aside>
-
 <p>
-  Two more pairs are worth keeping straight. An <strong>agent</strong> is <em>who</em> is acting &mdash;
-  a persona with its own tools and boundaries; a <strong>skill</strong> is <em>how</em> to do a task
-  &mdash; a procedure the acting agent can pull in, and one agent can use many skills. And a
-  <strong>plugin</strong> is packaging, not another trigger. Legacy Claude-compatible plugins project
-  into individual primitives; recognized Agent Plugins 1.0 follow a
-  <a href="#ch3-plugin-formats">whole-unit registration path</a> instead.
+  This is a review checklist, not an exhaustive list of manifest keys. For instance, a command
+  file can be a destination for a prompt. A server <em>process</em> isn't an instruction APM
+  copies. See the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/concepts/glossary.md" rel="noreferrer">glossary</a>
+  and <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/producer/write-primitives.md" rel="noreferrer">authoring examples</a>.
 </p>
 
-<h4>Built on standards, not instead of them</h4>
-<p>
-  APM does not invent its file formats. It is &ldquo;built on standards: AGENTS.md &middot; Agent Skills
-  / SKILL.md &middot; MCP&rdquo;
-  (<a href="https://github.com/microsoft/apm" rel="noreferrer">microsoft/apm README</a>). Each standard
-  is an independent, open format APM adopts for one slice of the vocabulary:
-</p>
+<h4>Three conventions you can use without APM</h4>
 <ul>
-  <li>
-    <strong>AGENTS.md</strong> &mdash; &ldquo;a simple, open format for guiding coding agents&hellip; a
-    dedicated, predictable place to provide context and instructions&rdquo; that works across many
-    agents (<a href="https://agents.md/" rel="noreferrer">agents.md</a>). APM's <em>instructions</em>
-    compile into AGENTS.md-style files.
-  </li>
-  <li>
-    <strong>Agent Skills / SKILL.md</strong> &mdash; &ldquo;a lightweight, open format for extending AI
-    agent capabilities&hellip; a skill is a folder containing a <code>SKILL.md</code> file&rdquo; loaded
-    by progressive disclosure (<a href="https://agentskills.io/" rel="noreferrer">agentskills.io</a>).
-    APM's <em>skill</em> primitive <strong>is</strong> this format.
-  </li>
-  <li>
-    <strong>MCP (Model Context Protocol)</strong> &mdash; &ldquo;an open-source standard for connecting
-    AI applications to external systems&rdquo;
-    (<a href="https://modelcontextprotocol.io/" rel="noreferrer">modelcontextprotocol.io</a>). APM
-    declares <em>MCP servers</em> against this protocol.
-  </li>
+  <li><a href="https://agents.md/" rel="noreferrer">AGENTS.md</a> gives a project a place for coding-agent instructions. APM can compile one from several sources.</li>
+  <li><a href="https://agentskills.io/" rel="noreferrer">Agent Skills</a> describes a skill directory with a <code>SKILL.md</code> entry point. You can often keep one you already have.</li>
+  <li><a href="https://modelcontextprotocol.io/" rel="noreferrer">Model Context Protocol (MCP)</a> describes how clients and servers communicate. It doesn't give them all the same configuration file.</li>
 </ul>
-<p>
-  Standing on shared standards is what makes APM a <em>manager</em> rather than another silo. The
-  standards define the file and protocol <em>formats</em>; APM adds the dependency <em>layer</em> on top
-  &mdash; resolution, pinning, a lockfile, policy, and multi-harness compilation. So APM-produced context
-  is readable by tools that never installed APM, and APM can consume primitives authored by people who
-  never used it. Concretely, <code>apm compile</code> emits distributed AGENTS.md context files from your
-  instructions &mdash; the open standard is the output, not a proprietary blob
-  (<a href="https://microsoft.github.io/apm/concepts/what-is-apm/" rel="noreferrer">What is APM?</a>).
-</p>
 
 <aside class="meridian-beat">
   <h3>Meridian</h3>
   <p>
-    Armed with the vocabulary, you sort Meridian's scattered context from
-    <a href="the-context-problem.html">Chapter 1</a> into a <strong>primitive map</strong> &mdash; every
-    item finally gets a type instead of a shrug:
-  </p>
-  <ul>
-    <li>the checkout backend guardrails (&ldquo;use <code>Money</code>, never log a card number&rdquo;) are an <strong>instruction</strong> &mdash; always on;</li>
-    <li>the fraud-review PR checklist is a <strong>prompt</strong> &mdash; a reviewer runs it by name;</li>
-    <li>the secure-review know-how is a <strong>skill</strong> &mdash; the model reaches for it on payment-touching diffs;</li>
-    <li>the API-architect persona is an <strong>agent</strong> &mdash; a specialist that owns API-shape decisions;</li>
-    <li>the payment-sandbox tool is an <strong>MCP server</strong> &mdash; declared and gated, not shipped.</li>
-  </ul>
-  <p>
-    Two of the seven types don't appear yet: Meridian has no <strong>plugin</strong> (it isn't shipping a
-    bundle to other teams) and no <strong>hook</strong> (no harness-event automation) &mdash; and that's
-    fine. This map is the seed of <a href="the-manifest-apm-yml.html">Chapter 4</a>'s manifest, but it is
-    <em>not yet a manifest</em>: it's just the pile, finally typed.
+    The team wants a <code>Money</code> rule for backend work, a fraud-review prompt for pull
+    requests and a secure-review skill for the trickier payment diffs. An API architect would be
+    an agent. The connection to the payment sandbox belongs on a separate review line: it can
+    grant access to something outside the checkout repo. Nobody has asked for a plugin or a hook yet.
   </p>
 </aside>
           </div>
@@ -379,195 +257,107 @@
         <section class="chapter-section" data-section="in-apm">
           <h2 id="in-apm"><a class="anchor-link" href="#in-apm" aria-label="Link to In APM section">In APM</a></h2>
           <div class="section-content" data-content-slot="in-apm">
-<h3>One source, many harnesses</h3>
-<p>
-  A <strong>harness</strong> is the agent runtime that consumes primitives &mdash; Meridian uses
-  GitHub Copilot, Claude Code, and Cursor &mdash; and &ldquo;each harness has
-  its own primitive directory layout and file format&rdquo;
-  (<a href="https://microsoft.github.io/apm/concepts/glossary/" rel="noreferrer">glossary</a>).
-  A primitive's intent can be harness-independent, but its support and delivery are target-specific.
-  APM sits between the two. Authoring under <code>.apm/</code> is a useful convention, not the only
-  supported source layout. APM &ldquo;does not invent a runtime format. It writes the files each tool already
-  understands and stays out of the way at agent runtime&rdquo;
-  (<a href="https://microsoft.github.io/apm/concepts/what-is-apm/" rel="noreferrer">What is APM?</a>).
-</p>
-
-<!-- Intake evidence: RunRoot/core-probes/projects/apm-over-plugin (ch4-apm-over-plugin),
-     apm-source-control (ch4-apm-source-control), legacy-metadata (ch3-legacy-metadata-install),
-     legacy (ch3-plugin-legacy-declarations), legacy-empty (ch3-plugin-empty-declaration),
-     legacy-missing (ch3-plugin-missing-declaration). See core-reference.md section 4. -->
-<h4 id="ch3-layout-authority">Declarations before directories</h4>
-<p>
-  A directory is a discovery convention; a declaration states what the author intends to ship.
-  For the APM-versus-plugin choice, an <code>apm.yml</code> is <strong>eligible</strong> when the root
-  also has <code>.apm/</code> or the manifest declares APM or MCP dependencies. That eligible manifest
-  takes precedence over a co-located plugin marker. A metadata-only manifest with neither does not.
-  Root <code>SKILL.md</code> bundles and nested skill collections are separate supported signals, so
-  this is not an &ldquo;any apm.yml wins&rdquo; rule
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/package-types.md" rel="noreferrer">package layouts and precedence</a>).
+<h3>One source, several destinations</h3>
+<p id="ch3-layout-authority">
+  Start by opening the package. APM can deploy individual primitives from <code>.apm/</code>
+  or accept a standalone skill with no <code>apm.yml</code>. If a plugin lists component paths,
+  check those paths rather than counting every folder that looks like a skill. And a manifest with
+  an <code>.apm/</code> tree or APM or MCP dependencies can make the APM layout take precedence
+  over a plugin beside it
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/package-types.md" rel="noreferrer">package classification</a>).
 </p>
 <p>
-  A legacy plugin's explicit component declaration replaces discovery <em>for that component</em>.
-  In the controlled example, <code>"skills": ["./skills/kept", "./extra/custom"]</code> deployed only
-  those two skills, not the extra <code>skills/unlisted</code> directory. <code>"skills": []</code>
-  means <strong>no skills</strong>; omitting the key permits conventional discovery. A missing
-  declared skill failed installation rather than silently widening the selection. Declarations are
-  exhaustive, not hints. The <a href="#ch3-existing-skill-manifest">worked layout check</a> shows the
-  other side of this rule: a supported skill need not be moved into <code>.apm/</code>.
+  Suppose the package contains Meridian's rule and one skill. You might expect six files for three
+  tools. Count again: two of those tools share the same skill directory.
 </p>
-
-<p>
-  Because each harness has its own format, APM either writes a primitive <em>natively</em> (the harness
-  reads it directly) or <em>compiles</em> it (APM transforms it into a shape the harness understands).
-  The following historical snapshot makes that visible: the public
-  <code>microsoft/apm-sample-package</code> supplied four primitive types, installed at v0.23.1 once
-  with <code>--target copilot</code> and once with <code>--target claude</code>, with no source edits.
-  It is not a new v0.31.0 full-package run.
-</p>
-<!-- Historical E03-projection: content/research/03-primitives-and-harnesses-reference.md,
-     Deploy #1 (%TEMP%/apm-ch03b) and Deploy #2 (%TEMP%/apm-ch03c), 2026-07-02.
-     Original public full-package scope and v0.23.1 evidence retained. -->
-<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch3-historical-projection">
-  <caption>
-    One source primitive set &rarr; two harnesses, two on-disk layouts &mdash; and even two different
-    <em>names</em>. Historical install of <code>microsoft/apm-sample-package</code>, 2026-07-02;
-    public network access used.
-    <span class="apm-version">apm v0.23.1</span>
-  </caption>
-  <thead>
-    <tr>
-      <th scope="col">Source primitive (<code>.apm/&hellip;</code>)</th>
-      <th scope="col">Copilot (<code>.github/&hellip;</code>) &mdash; native</th>
-      <th scope="col">Claude Code (<code>.claude/&hellip;</code>) &mdash; compiled</th>
-    </tr>
-  </thead>
+<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table>
+  <caption>Default project destinations in APM 1.0.0. The instruction here has a file pattern, not a blanket rule.</caption>
+  <thead><tr><th scope="col">Target</th><th scope="col">Scoped instruction</th><th scope="col">Skill</th><th scope="col">Project MCP</th></tr></thead>
   <tbody>
-    <tr>
-      <td><strong>instruction</strong> <code>instructions/*.instructions.md</code></td>
-      <td><code>.github/instructions/*.instructions.md</code></td>
-      <td><code>.claude/rules/*.md</code> &mdash; renamed to a <strong>rule</strong></td>
-    </tr>
-    <tr>
-      <td><strong>prompt</strong> <code>prompts/*.prompt.md</code></td>
-      <td><code>.github/prompts/*.prompt.md</code></td>
-      <td><code>.claude/commands/*.md</code> &mdash; a <strong>/command</strong> (<code>mode</code> key dropped)</td>
-    </tr>
-    <tr>
-      <td><strong>agent</strong> <code>agents/*.agent.md</code></td>
-      <td><code>.github/agents/*.agent.md</code></td>
-      <td><code>.claude/agents/*.md</code></td>
-    </tr>
-    <tr>
-      <td><strong>skill</strong> <code>skills/&lt;name&gt;/SKILL.md</code></td>
-      <td><code>.agents/skills/&lt;name&gt;/SKILL.md</code></td>
-      <td><code>.claude/skills/&lt;name&gt;/SKILL.md</code></td>
-    </tr>
+    <tr><th scope="row"><code>copilot</code></th><td><code>.github/instructions/*.instructions.md</code></td><td><code>.agents/skills/</code></td><td><code>.mcp.json</code></td></tr>
+    <tr><th scope="row"><code>claude</code></th><td><code>.claude/rules/*.md</code></td><td><code>.claude/skills/</code></td><td><code>.mcp.json</code></td></tr>
+    <tr><th scope="row"><code>cursor</code></th><td><code>.cursor/rules/*.mdc</code></td><td><code>.agents/skills/</code></td><td><code>.cursor/mcp.json</code></td></tr>
   </tbody>
 </table></div>
 <p>
-  Read across any row and portability stops being a slogan. The same source instruction becomes a
-  Copilot <code>.github/instructions/</code> file but is renamed to a Claude <code>rule</code>; the same
-  prompt is a native Copilot prompt but a compiled Claude <code>/command</code>. (Skills for the Copilot
-  family land in the cross-client <code>.agents/skills/</code> home rather than a Copilot-only directory,
-  which is why that row's left cell reads <code>.agents/</code>, not <code>.github/</code>.) The intent is
-  shared; the native representation differs. Materializing these files does not establish identical
-  agent behavior.
+  Three rules and two copies of the skill. APM adapts the rule's metadata: look for
+  <code>applyTo</code>, <code>paths</code> and <code>globs</code>, respectively.
+  <a href="the-manifest-apm-yml.html#ch4-native-projection">Chapter 4</a> shows the actual files.
+  A separate <code>apm compile</code> builds project-level context. For example, Claude can
+  receive a <code>CLAUDE.md</code> importing <code>@AGENTS.md</code>; don't look for every
+  always-on instruction in <code>.claude/rules/</code>. Existing hand-written files and
+  scope affect routing. See <a href="install-and-restore.html">Chapter 5</a> for the check.
 </p>
 
+<h4 id="ch3-target-catalog">Read the target matrix by capability</h4>
+<p>
+  The <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">1.0.0 target matrix</a>
+  separates file support from MCP adapters and root compilation. Here is how to use it when
+  someone proposes a fourth tool. These are published destinations, not tests of the clients.
+</p>
+<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table>
+  <caption>What to check beyond Meridian's three targets before promising the same setup.</caption>
+  <thead><tr><th scope="col">Target</th><th scope="col">Useful distinction</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>codex</code>, <code>opencode</code></th><td>Shared skills and compiled <code>AGENTS.md</code>, not per-file rules. Codex has hooks; OpenCode doesn't.</td></tr>
+    <tr><th scope="row"><code>gemini</code></th><td>Compiled <code>GEMINI.md</code> and eligible agents in <code>.gemini/agents/</code>. APM can skip an agent whose tool restrictions it cannot preserve.</td></tr>
+    <tr><th scope="row"><code>pi</code></th><td>Shared project skills, commands under <code>.pi/prompts/</code> and an MCP adapter. No agent or hook projection.</td></tr>
+    <tr><th scope="row"><code>kiro</code>, <code>grok-build</code></th><td>Each uses its own skill directory. Kiro also supports hooks and MCP; Grok Build doesn't.</td></tr>
+    <tr><th scope="row"><code>windsurf</code></th><td>Rules, workflows and shared skills. No hook or agent projection. Its MCP configuration is user-wide, even from a project install.</td></tr>
+    <tr><th scope="row"><code>antigravity</code>, <code>hermes</code></th><td>Explicit choices sharing <code>.agents/skills/</code> in a project. Antigravity supports rules and hooks; Hermes has compiled instructions and user MCP.</td></tr>
+    <tr><th scope="row"><code>agent-skills</code>, <code>grok-bot</code></th><td>Explicit skills-only destinations: <code>.agents/skills/</code> and <code>agent-data/workflows/</code>.</td></tr>
+    <tr><th scope="row"><code>intellij</code></th><td>Use <code>copilot</code> in the manifest. JetBrains-specific MCP is user scope; the CLI-only adapter isn't a team target.</td></tr>
+  </tbody>
+</table></div>
+<p>
+  <code>apm targets</code> shows a resolved view, not this entire catalogue. APM won't
+  auto-detect <code>antigravity</code>, <code>hermes</code>, <code>agent-skills</code> or
+  <code>grok-bot</code>, or include them in <code>--target all</code>.
+  The profiles <code>copilot-cowork</code>, <code>copilot-app</code>,
+  <code>grok-cloud</code> and <code>openclaw</code> are
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/experimental.md" rel="noreferrer">experimental</a>.
+  Name what the team actually uses.
+</p>
 <aside class="callout callout-warn">
-  <h3>Pitfall: &ldquo;compiled&rdquo; does not mean byte-identical</h3>
+  <h4>Two migration traps</h4>
   <p>
-    One source primitive lands as whatever each harness natively reads &mdash; not the same file
-    everywhere. The install above didn't just relocate files; it <em>renamed</em> an instruction to a
-    Claude <em>rule</em> and a prompt to a <em>/command</em>, and it <strong>dropped</strong> the
-    <code>mode</code> frontmatter key because Claude commands don't support it, warning as it did. That
-    is <em>compiled, by design</em>: supported intent is carried forward, not identical bytes.
-    The compatibility matrix identifies unsupported combinations rather than promising a shim
-    (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">v0.31.0 targets matrix</a>).
-    Check support per primitive rather than assuming universal portability.
+    The old <code>--target agents</code> is gone. Choose <code>copilot</code> for the
+    Copilot profile or <code>agent-skills</code> for just the shared skills folder.
+    Neither spelling means &ldquo;compile <code>AGENTS.md</code>.&rdquo;
+  </p>
+  <p>
+    The next ordinary install retires APM's old entries in <code>.windsurf/hooks.json</code>,
+    leaving your entries. APM 1.0 doesn't write Windsurf hooks or move those entries to
+    <code>.devin/hooks.v1.json</code>. If you depended on a guard there, review the guard
+    separately before relying on it
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/CHANGELOG.md" rel="noreferrer">1.0 breaking changes</a>).
   </p>
 </aside>
 
-<!-- Native evidence: RunRoot/core-probes/projects/portable, probes ch3-plugin-native and
-     ch3-plugin-native-restore; projects/portable-metadata, probes ch3-portable-metadata-install
-     (exit 0) and ch3-portable-metadata-audit (exit 1, canonical-IR replay limitation).
-     No Copilot runtime was executed. See core-reference.md section 5. -->
-<h4 id="ch3-plugin-formats">Two plugin delivery contracts</h4>
+<h4 id="ch3-plugin-formats">When the package stays whole</h4>
 <p>
-  <strong>Legacy Claude-compatible plugins</strong> are decomposed into target-specific primitives.
-  A root <code>plugin.json</code> declaring the
-  <a href="https://agent-plugins.org/schemas/1.0.0/plugin.schema.json" rel="noreferrer">Agent Plugins 1.0 schema</a>
-  selects a different contract: for Copilot, the recognized plugin stays <strong>whole</strong> under
-  <code>apm_modules/</code>. The local example registered <code>checkout-plugin@apm</code> through
-  APM's generated marketplace and <code>.github/copilot/settings.local.json</code>; it did not create
-  a loose <code>.agents/skills/retry/SKILL.md</code> duplicate. Non-Copilot targets do not receive an
-  automatic flattened fallback
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/consumer/copilot-agent-plugins.md" rel="noreferrer">native registration contract</a>).
+  Look for the plugin manifest before you go hunting for a missing loose skill. At project scope,
+  an eligible <code>.claude-plugin/plugin.json</code> package can land intact under
+  <code>.agents/plugins/</code> with registration in <code>.claude/settings.json</code> or
+  <code>.github/copilot/settings.json</code>. Other destinations can get loose components.
+  Selecting skills from that Claude-format package also changes the delivery route.
 </p>
 <p>
-  Loading that registration requires stable <strong>Copilot CLI 1.0.81 or newer</strong>; APM need
-  not locate or execute Copilot to register it. Registration success is not runtime success.
-  There is also a known v0.31.0 local-path limitation: the tested native plugin installed, but
-  <code>apm audit --ci</code> failed during replay with
-  <code>Native Agent Plugin canonical IR is missing</code>. That is not a network skip or an
-  audit-clean example, nor evidence that every Git-sourced plugin fails.
-</p>
-
-<!-- Catalog: RunRoot/core-probes/projects/init-all, probe ch3-init-all-targets.
-     Kiro agent materialization: projects/apm-source-control, probe ch4-apm-source-control.
-     Other target-profile claims are the exact v0.31.0 documented matrix, not runtime tests.
-     Target narrowing: backend/examples/updates/1.2/operations/hooks, probe hooks-dependency-target-filter.
-     Root compilation: projects/compile-only, probes ch5-compile-only-install/ch3-explicit-compile. -->
-<h4 id="ch3-target-catalog">Targets are the declaration; the harness is the runtime</h4>
-<p>
-  You don't name a harness directly in the manifest &mdash; you list <strong>targets</strong>. A target
-  is &ldquo;the declaration&hellip; the manifest or CLI selector for which harnesses to compile for,&rdquo;
-  while &ldquo;the harness is the runtime that consumes the compiled output&rdquo;
-  (<a href="https://microsoft.github.io/apm/concepts/glossary/" rel="noreferrer">glossary</a>).
-  In the exact v0.31.0 catalog, <code>all</code> expands to <strong>nine default stable targets</strong>:
-  <code>copilot</code>, <code>claude</code>,
-  <code>cursor</code>, <code>codex</code>, <code>gemini</code>, <code>opencode</code>,
-  <code>windsurf</code>, <code>kiro</code>, and <code>grok-build</code>. This describes catalog expansion,
-  not a promise that bare install selects all nine. Pin your team's actual targets;
-  package and per-dependency restrictions narrow the authorized set, not expand it.
-</p>
-<p>
-  The versioned matrix also documents stable, explicit-only <code>hermes</code>,
-  <code>antigravity</code>, and the <code>agent-skills</code> meta-target; experimental targets such as
-  <code>grok-cloud</code> stay outside <code>all</code>. IntelliJ-specific integration is MCP-only;
-  its file primitives use Copilot's profile. Kiro now supports agents. For Codex, Gemini, OpenCode,
-  and Hermes, dependency instructions need a separate <code>apm compile</code> for root context
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">exact v0.31.0 matrix</a>).
-  These are support boundaries, not claims of live runtime tests.
-  <a href="install-and-restore.html">Chapter 5</a> covers target selection in the consumer loop.
-</p>
-<p>
-  Two of the book's four properties are already visible in this layer. Declaring context as typed
-  primitives is the basis of <span class="property property--portability">Portability</span> &mdash; one
-  declared source set, delivered where its primitive and format are supported. And because each
-  primitive is a named, typed unit,
-  an organization can allow or deny it <em>by category</em>, which is what makes
-  <span class="property property--governance">Governance</span> discussable at all. The remaining two
-  arrive downstream: the lockfile records source identity and deployment ownership, with hashes where
-  applicable &mdash; the basis of
-  <span class="property property--reproducibility">Reproducibility</span>
-  (<a href="the-lockfile-and-reproducibility.html">Chapter 6</a>) and of
-  <span class="property property--security">provenance</span>
-  (<a href="security-by-default.html">Chapter 8</a>).
+  A <code>plugin.json</code> identifying the Agent Plugins 1.0 schema is different: APM requires
+  Copilot among the effective targets and keeps the package whole. Adding Cursor doesn't turn the
+  plugin into Cursor rules. Check approval and registration separately; an installed directory
+  doesn't show the plugin was enabled. A Codex compatibility bundle has a different, user-scope
+  contract. See the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/install-plugins.md" rel="noreferrer">plugin guide and known gaps</a>
+  and <a href="becoming-a-producer.html">Chapter 10</a>.
 </p>
 
 <aside class="leader-callout">
   <h3>For engineering leaders</h3>
   <p>
-    The vocabulary is what makes governance concrete. &ldquo;Approve the team's AI setup&rdquo; is an
-    opaque request; <em>&ldquo;approve this <strong>instruction</strong>, this <strong>prompt</strong>,
-    this <strong>skill</strong>, and this <strong>MCP server</strong>, from these sources&rdquo;</em> is a
-    reviewable one. Typed primitives turn an undifferentiated blob into line items a security team can
-    allow or deny individually &mdash; and because an MCP server is now a named, declared unit, you can
-    finally ask &ldquo;which external tools can our agents reach, and who approved each?&rdquo; and get an
-    answer. <span class="property property--governance">Governance</span> becomes a checklist rather than
-    a leap of faith; the policy that enforces it arrives in
-    <a href="governance-and-policy.html">Chapter 9</a>.
+    Ask for a list of capabilities with the request to add a package. You might be happy
+    to share a review checklist today and still need an owner for a sandbox connection or
+    a hook. A single &ldquo;plugin approved&rdquo; checkbox hides that distinction.
+    <a href="governance-and-policy.html">Chapter 9</a> turns these decisions into policy.
   </p>
 </aside>
           </div>
@@ -576,165 +366,100 @@
           <h2 id="when-to-use-pitfalls"><a class="anchor-link" href="#when-to-use-pitfalls" aria-label="Link to When to use / pitfalls section">When to use / pitfalls</a></h2>
           <div class="section-content" data-content-slot="when-to-use-pitfalls">
 <h3>Which primitive for the job?</h3>
-<p>
-  Distinct names prevent category errors. &ldquo;Add a security review&rdquo; is ambiguous until you say
-  <em>who triggers it</em>: a persistent <em>instruction</em> that always warns about logging card data, a
-  <em>prompt</em> the reviewer runs on a PR, a <em>skill</em> the model pulls in when it recognises a
-  payment change, or an <em>agent</em> that owns review end to end. Each has a different cost and blast
-  radius, so pick by trigger:
-</p>
-<!-- Selection-table deltas: RunRoot/core-probes/projects/portable (ch3-plugin-native);
-     backend/examples/updates/1.2/operations/hooks (hooks-install) and mcp (mcp-install). -->
 <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch3-choose-primitive">
-  <caption>Choosing a primitive by who &mdash; or what &mdash; triggers it.</caption>
-  <thead>
-    <tr>
-      <th scope="col">If you want&hellip;</th>
-      <th scope="col">Reach for a&hellip;</th>
-      <th scope="col">Because</th>
-    </tr>
-  </thead>
+  <caption>Three ways to ask for the same retry check.</caption>
+  <thead><tr><th scope="col">The request</th><th scope="col">Start with</th><th scope="col">Check before sharing</th></tr></thead>
   <tbody>
-    <tr>
-      <td>persistent guidance that no one has to invoke manually</td>
-      <td><strong>instruction</strong></td>
-      <td>it's ambient and always on</td>
-    </tr>
-    <tr>
-      <td>a named checklist a human kicks off on a PR</td>
-      <td><strong>prompt</strong></td>
-      <td>you run it, explicitly, by name</td>
-    </tr>
-    <tr>
-      <td>know-how the model should pull in only when a task matches</td>
-      <td><strong>skill</strong></td>
-      <td>the model reaches for it, keeping context lean</td>
-    </tr>
-    <tr>
-      <td>a bounded specialist that owns a task end to end</td>
-      <td><strong>agent</strong></td>
-      <td>it's a persona with its own tools and scope</td>
-    </tr>
-    <tr>
-      <td>deterministic automation at a supported agent-runtime event</td>
-      <td><strong>hook</strong></td>
-      <td>the harness fires it at that event, not at package installation</td>
-    </tr>
-    <tr>
-      <td>a governed connection to an external tool or dataset</td>
-      <td><strong>MCP server</strong></td>
-      <td>connection configuration is separate from server execution</td>
-    </tr>
-    <tr>
-      <td>several of the above shipped as one installable unit</td>
-      <td><strong>plugin</strong></td>
-      <td>its format determines projection versus whole-unit registration</td>
-    </tr>
+    <tr><td>Use the same payment attempt ID in every retry.</td><td>Instruction</td><td>Does the pattern cover the worker as well as the API?</td></tr>
+    <tr><td>Walk me through this diff before I merge it.</td><td>Prompt</td><td>Does this client expose prompt files, commands or neither?</td></tr>
+    <tr><td>Help me design retry tests for several payment providers.</td><td>Skill</td><td>Does the description say when to use it? Do its links resolve in the installed folder?</td></tr>
   </tbody>
 </table></div>
-
-<!-- Hook/lifecycle distinction: backend/examples/updates/1.2/operations/hooks/package/.apm/hooks/notice.json
-     and lifecycle/{apm.yml,record.py}; RunRoot/operations-probes/logs/hooks-install,
-     lifecycle-trust, lifecycle-install-trusted, lifecycle-subtree-edit-revokes (.json/.txt). -->
-<h4 id="ch3-hooks-lifecycle">Harness hooks are not APM lifecycle scripts</h4>
 <p>
-  A hook is a callback for the <em>agent runtime</em>. In the current hook fixture,
-  <code>.apm/hooks/notice.json</code>'s <code>SessionStart</code> became Copilot
-  <code>sessionStart</code> but remained Claude <code>SessionStart</code>; APM deployed the callback
-  without running a harness. The event names and native settings are target-specific
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/producer/author-primitives/hooks-and-commands.md" rel="noreferrer">hook projections</a>).
-  By contrast, a manifest's <code>lifecycle</code> section can run commands such as the fixture's
-  <code>python record.py</code> on <code>post-install</code>. That is <em>package-manager</em>
-  automation: automatic project execution requires separate lifecycle trust, and changing the
-  lifecycle subtree revokes that trust
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/lifecycle-scripts.md" rel="noreferrer">lifecycle scripts</a>).
-  APM is not an agent runtime, but &ldquo;APM never executes code&rdquo; would be wrong.
+  In particular, a prompt deployed to <code>.github/prompts/</code> doesn't prove it is
+  callable in Copilot CLI. Check the <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/targets-matrix.md#copilot" rel="noreferrer">prompt limitation</a>
+  for the session you're using.
 </p>
-
-<!-- MCP evidence: RunRoot/core-probes/projects/mcp-file, probe ch3-mcp-separate-targets;
-     projects/transitive (ch3-direct-package-mcp-trusted), nested (ch3-nested-mcp-normal-cwd)
-     and nested-redeclared (ch3-transitive-mcp-redeclared). Config-only, no server run.
-     Explorer path confirmation: backend/examples/updates/1.2/operations/mcp, probe mcp-install.
-     Independent checks and retained limitations: content/research/updates/1.2/ch03-verification.md. -->
+<h4 id="ch3-hooks-lifecycle">Who would run this command?</h4>
+<p>
+  A harness hook responds to a tool event. An APM lifecycle script belongs to a package-manager
+  operation. A slash command is a task a user requests. Read the trigger as carefully as the action:
+  even two harnesses with hooks can disagree on event names and filters. APM can skip a group
+  rather than drop a filter and make it fire more widely.
+</p>
 <aside class="callout callout-warn" id="ch3-mcp-boundary">
-  <h3>Pitfall: declaring an MCP server is not running it</h3>
+  <h4>Two clients, one connection file</h4>
   <p>
-    MCP describes a connection to a tool or data service, not a callback on installation or a
-    harness event. APM configures that connection; declaring Meridian's payment-sandbox does not
-    launch or validate a sandbox. Copilot CLI uses <code>.github/mcp.json</code> with
-    <code>mcpServers</code>, while VS Code uses <code>.vscode/mcp.json</code> with <code>servers</code>.
-    Sharing a Copilot <em>file-primitive</em> profile does not make those MCP destinations identical
-    (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/consumer/install-mcp-servers.md" rel="noreferrer">MCP integration</a>).
-  </p>
-  <p>
-    Trust also depends on depth. In the self-defined MCP probes, root and direct-dependency
-    declarations configured servers; a depth-two dependency-of-a-dependency's server was withheld
-    until the consumer re-declared it. That is not &ldquo;any dependency-provided MCP is blocked.&rdquo;
-    This default depth check is distinct from executable approvals and policy. Inspect the actual
-    config and lock as well as diagnostics; an install exit code is not a server health check.
-    <a href="security-by-default.html">Chapter 8</a> develops those trust boundaries.
-  </p>
-  <p>
-    <strong>0.31.0 limitation:</strong> the withheld depth-two control still failed
-    <code>apm audit --ci</code> with exit <code>1</code>:
-    <code>nested-checkout-probe: in manifest but not in lockfile</code>.
-    Correct withholding therefore did not produce an audit-clean project in that control.
-    This is a configuration-consistency failure, not a network skip or a reason to suppress audit.
+    Copilot and Claude share the root <code>.mcp.json</code>. A Copilot <code>tools</code> list
+    isn't a restriction on Claude. Review the connection for both, and inspect Cursor's separate
+    file as well. For a remote server, check which transport each client supports before
+    copying settings. Don't copy a resolved credential between them:
+    <a href="the-manifest-apm-yml.html#ch4-mcp-shape">Chapter 4</a> shows a variable reference
+    rendered two ways.
   </p>
 </aside>
-
-<!-- Deploy-set evidence: RunRoot/operations-probes/logs/scan-source-only-install and
-     scan-admissible-selected-skill (.json/.txt); reproducible controls in
-     backend/examples/updates/1.2/operations/verify.py, security suite. -->
 <p id="ch3-deploy-scan">
-  The same declaration boundary limits the install-time content scan: APM scans the
-  <strong>authorized deployable source set before agent-readable deployment</strong>, not every file
-  in the downloaded cache. A source-only README and an unselected skill were outside that set in the
-  controlled probes. Neither a clean Unicode scan nor a content hash proves benign intent or runtime
-  safety
-  (<a href="https://github.com/microsoft/apm/blob/v0.31.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security scope</a>).
+  APM checks deployable content for risks such as hidden Unicode. A clean result doesn't tell
+  you whether a helper's behavior is desirable or which service a running client can reach.
+  <a href="security-by-default.html">Chapter 8</a> separates scanning, executable approvals and
+  trust in a dependency's servers.
 </p>
-
-<aside class="callout callout-info">
-  <h3>Two words that aren't primitives: <em>command</em> and <em>canvas</em></h3>
-  <p>
-    You'll see &ldquo;command&rdquo; and &ldquo;canvas&rdquo; near APM, but neither is one of the seven
-    types you author. A <strong>command</strong> is just a <em>prompt</em> projected into a harness that
-    names it differently &mdash; in the <code>.apm/</code> authoring layout, the same
-    <code>.prompt.md</code> source becomes Copilot's prompt and Claude's <code>/command</code>, with
-    no separate <code>.apm/commands/</code> directory to maintain.
-    <strong>Canvas</strong> is an experimental type, out of scope for this book. A
-    <strong>plugin</strong>, by contrast, <em>is</em> one of the seven &mdash; the <em>packaging</em>
-    primitive, with the two delivery contracts described above.
-    <a href="becoming-a-producer.html">Chapter 10</a> covers authoring and distribution. So the
-    count holds: seven types in this chapter, with <em>command</em> a projection of a prompt and
-    <em>canvas</em> left out as experimental
-    (<a href="https://microsoft.github.io/apm/concepts/primitives-and-targets/" rel="noreferrer">primitives
-    and targets</a>).
-  </p>
-</aside>
           </div>
         </section>
         <section class="chapter-section" data-section="worked-example">
           <h2 id="worked-example"><a class="anchor-link" href="#worked-example" aria-label="Link to Worked example section">Worked example</a></h2>
           <div class="section-content" data-content-slot="worked-example">
-<h3>Meridian's context, finally typed</h3>
+<h3>Keep an existing skill where it is</h3>
 <p>
-  Here is Meridian's pile from <a href="the-context-problem.html">Chapter 1</a>, sorted into its
-  primitive map. This map is not a manifest &mdash; it is the same inventory, now with a type and a
-  trigger on every row. Read down the trigger column and the instruction/prompt/skill split snaps into
-  focus: three of these are markdown, but one is always on, one you run, and one the model reaches for.
+  Try this in a fresh disposable Git repository, separate from the team project. Suppose you
+  already have a Claude skill and want to make it available to Copilot. Can you do that without
+  moving the original? Create this one file first.
+</p>
+<figure class="code-example" id="ch3-existing-skill-source">
+  <figcaption><code>.claude/skills/checkout-review/SKILL.md</code> &mdash; the entire skill. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-markdown">---
+name: checkout-review
+description: Review checkout retry behavior for idempotency.
+---
+
+Check that a retried checkout reuses its paymentAttemptId and does not duplicate a charge.</code></pre>
+</figure>
+<figure class="code-example" id="ch3-existing-skill-manifest">
+  <figcaption><code>apm.yml</code> &mdash; name the source directory and one team destination. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-yaml"># Reference an existing skill without moving or translating its source.
+name: core-onboard-skill
+version: 1.0.0
+targets: [copilot]
+dependencies:
+  apm:
+    - path: ./.claude/skills/checkout-review</code></pre>
+</figure>
+<figure class="code-example" id="ch3-existing-skill-install">
+  <figcaption>Project root &mdash; deploy, then check what was recorded. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre tabindex="0"><code class="language-bash">apm install
+apm audit --ci</code></pre>
+</figure>
+<p>
+  Open <code>.agents/skills/checkout-review/SKILL.md</code>. There's the same retry check.
+  Now look at <code>apm.lock.yaml</code>. The <code>local_path</code> points into
+  <code>.claude/</code>, but <code>manifest_targets</code> lists only <code>copilot</code>.
+  In our fresh checkout APM also found the untracked Claude folder and reported Claude as
+  personal. The source location and the team's destination are two separate decisions.
+</p>
+<p>
+  There's a catch if you decide to share this experiment. Your colleague needs the <em>source</em>
+  too. In our run, APM listed the original <code>SKILL.md</code> in <code>.git/info/exclude</code>
+  as a personal file. An ordinary commit could miss it. Check what Git will include, or move the
+  source into a shared directory and update the path before adopting the setup.
 </p>
 
-<!-- Historical E03-map: retained conceptual inventory, not CLI output or an executable fixture;
-     content/research/03-primitives-and-harnesses-theory.md, Meridian primitive-map beat. -->
-<figure class="code-example" id="ch3-meridian-map">
-  <figcaption>
-    Meridian's primitive map &mdash; every scattered file from Chapter 1, now typed. A map, not yet a
-    manifest or CLI output. Retained conceptual snapshot.
-    <span class="apm-version">apm v0.23.1</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-text"># meridian-checkout, now TYPED:  source item  ->  primitive   (who triggers it)
+<details>
+  <summary>Meridian's original map and sample projections &mdash; 2026-07-02, not a 1.0 recipe</summary>
+  <p>These sketches describe the intended triggers, not guarantees about model behavior.
+    The target count and full-package output belong only to that earlier recording.</p>
+  <figure class="code-example" id="ch3-meridian-map">
+    <figcaption>Historical planning shorthand. <span class="apm-version">apm v0.23.1</span></figcaption>
+    <pre tabindex="0"><code class="language-text"># meridian-checkout, now TYPED:  source item  ->  primitive   (who triggers it)
 #
 checkout backend guardrails (use Money) -> instruction  nobody: read every turn (always-on)
 fraud-review PR checklist               -> prompt       you: invoked by name, on demand
@@ -743,25 +468,10 @@ API-architect persona                   -> agent        selected as the acting s
 payment-sandbox tool connection         -> mcp server   the agent at runtime (declared + gated)
 #
 # not yet needed: plugin (no bundle to ship) . hook (no lifecycle automation)</code></pre>
-</figure>
-
-<p>
-  That map is heading toward a manifest, but guard the distinction: it is <em>not yet a manifest</em>.
-  The shape it will take groups the five rows into two dependency buckets &mdash; <code>apm</code> for
-  primitives and <code>mcp</code> for MCP servers &mdash; plus the harness <code>targets</code> to build
-  for. The next sketch is illustrative; <a href="the-manifest-apm-yml.html">Chapter 4</a> teaches the
-  real syntax and pins each source, and <a href="install-and-restore.html">Chapter 5</a> installs it.
-</p>
-
-<!-- Historical E03-map manifest shape: original illustrative code retained, not a validated
-     project fixture. Its eight-target comment belongs to the v0.23.1 snapshot, not the current catalog. -->
-<figure class="code-example" id="ch3-historical-manifest-shape">
-  <figcaption>
-    Conceptual only &mdash; the same map as a manifest <em>shape</em>, showing the two dependency buckets
-    and harness targets. Historical sketch, not a validated project; the eight-target comment describes
-    that snapshot, not the v0.31.0 catalog. <span class="apm-version">apm v0.23.1</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-yaml">name: meridian-checkout-agent-context
+  </figure>
+  <figure class="code-example" id="ch3-historical-manifest-shape">
+    <figcaption>Historical sketch only; the comments are not dependencies. <span class="apm-version">apm v0.23.1</span></figcaption>
+    <pre tabindex="0"><code class="language-yaml">name: meridian-checkout-agent-context
 targets: [copilot, claude, cursor]   # 3 of APM's 8 default harness targets
 dependencies:
   apm: []              # primitives -- declared for real in Chapter 4:
@@ -771,53 +481,18 @@ dependencies:
     #  - &lt;api-architect agent&gt;
   mcp: []              # MCP servers -- declared + gated here, the server runs elsewhere:
     #  - &lt;payment-sandbox&gt;</code></pre>
-</figure>
-
-<h4>One skill, a different source layout</h4>
-<p>
-  Meridian's result here is still a typed inventory. A separate, current fixture makes the
-  <a href="#ch3-layout-authority">package/layout distinction</a> tangible: its existing skill lives
-  at <code>.claude/skills/checkout-review/SKILL.md</code>, without a package manifest beside it.
-  The consumer declares that directory as a local dependency and selects Copilot as its destination.
-</p>
-
-<!-- Example ch3-existing-skill-manifest: exact backend/examples/updates/1.2/core/onboard-skill/apm.yml;
-     companion source .claude/skills/checkout-review/SKILL.md and genuine apm.lock.yaml.
-     RunRoot/core-probes/logs/fixture-onboard-skill-install.json; independently exercised as
-     Core/onboard-skill in content/research/updates/1.2/ch05-verification.md (ch5-onboard-manifest).
-     Reuses existing 0.31.0 execution; no new Ch3 verification verdict is asserted. -->
-<figure class="code-example" id="ch3-existing-skill-manifest">
-  <figcaption>
-    Complete <code>apm.yml</code> from <code>core/onboard-skill</code> &mdash; a local skill reference,
-    not a source-layout conversion. Existing execution evidence; no network dependency.
-    <span class="apm-version">apm v0.31.0</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-yaml"># Reference an existing skill without moving or translating its source.
-name: core-onboard-skill
-version: 1.0.0
-targets: [copilot]
-dependencies:
-  apm:
-    - path: ./.claude/skills/checkout-review</code></pre>
-</figure>
-
-<!-- Example ch3-existing-skill-install: same complete core/onboard-skill fixture, including hidden
-     .claude source. Exact argv: install; RunRoot/core-probes/logs/fixture-onboard-skill-install
-     (.json/.txt), exit 0. apm below denotes the prepared exact 0.31.0 executable, not a PATH probe. -->
-<figure class="code-example" id="ch3-existing-skill-install">
-  <figcaption>
-    Run in a scratch copy of <code>backend/examples/updates/1.2/core/onboard-skill</code>, including
-    its hidden <code>.claude</code> directory. Observed exit 0; no agent or server execution.
-    <span class="apm-version">apm v0.31.0</span>
-  </figcaption>
-  <pre tabindex="0"><code class="language-bash">apm install</code></pre>
-</figure>
-<p>
-  APM materialized <code>.agents/skills/checkout-review/SKILL.md</code>, leaving the authored skill in
-  its existing layout. The <em>source</em> happened to be Claude-shaped; the declared
-  <em>destination</em> was Copilot. You did not need a second hand-maintained copy or an
-  <code>.apm/</code> directory, and installing the skill did not invoke it.
-</p>
+  </figure>
+  <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table id="ch3-historical-projection">
+    <caption>Historical <code>microsoft/apm-sample-package</code> install, 2026-07-02. <span class="apm-version">apm v0.23.1</span></caption>
+    <thead><tr><th scope="col">Primitive</th><th scope="col">Copilot</th><th scope="col">Claude Code</th></tr></thead>
+    <tbody>
+      <tr><td>Instruction</td><td><code>.github/instructions/*.instructions.md</code></td><td><code>.claude/rules/*.md</code></td></tr>
+      <tr><td>Prompt</td><td><code>.github/prompts/*.prompt.md</code></td><td><code>.claude/commands/*.md</code></td></tr>
+      <tr><td>Agent</td><td><code>.github/agents/*.agent.md</code></td><td><code>.claude/agents/*.md</code></td></tr>
+      <tr><td>Skill</td><td><code>.agents/skills/&lt;name&gt;/SKILL.md</code></td><td><code>.claude/skills/&lt;name&gt;/SKILL.md</code></td></tr>
+    </tbody>
+  </table></div>
+</details>
           </div>
         </section>
         <section class="chapter-section" data-section="recap-and-next">
@@ -825,50 +500,15 @@ dependencies:
           <div class="section-content" data-content-slot="recap-and-next">
 <h3>Recap</h3>
 <ul>
-  <li>
-    A <strong>primitive</strong> is APM's atomic, typed unit of agent context. Naming the primitives is
-    the prerequisite for everything else &mdash; you can't package, pin, or govern what you can't name.
-  </li>
-  <li>
-    There are seven types. The three that look alike differ by trigger:
-    <em>instruction = always on; prompt = you run it; skill = the model reaches for it</em>. An
-    <strong>agent</strong> is who acts; a <strong>plugin</strong> is packaging; an
-    <strong>MCP server</strong> is an external tool connection; a <strong>hook</strong> responds to
-    harness events, not APM package lifecycle events.
-  </li>
-  <li>
-    APM is <em>built on</em> open standards &mdash; AGENTS.md, SKILL.md, and MCP &mdash; not a
-    replacement for them; <code>apm compile</code> emits distributed AGENTS.md files.
-  </li>
-  <li>
-    Supported source primitives project into native files: an instruction becomes a Copilot
-    instruction or a Claude <em>rule</em>; a prompt becomes a Copilot prompt or a Claude
-    <em>/command</em>. Compiled is not byte-identical or universally supported.
-    Recognized Agent Plugins 1.0 instead stay whole for native Copilot registration.
-  </li>
-  <li>
-    <strong>Targets</strong> are the declaration you list; the <strong>harness</strong> is the runtime
-    that consumes the output. The <a href="#ch3-target-catalog">v0.31.0 catalog</a> is not a promise
-    that every target supports every primitive.
-  </li>
-  <li>
-    Declarations govern discovery: <code>.apm/</code> is one supported source layout, and an explicit
-    plugin skill list is exhaustive &mdash; an empty list means none. Registration, content checks,
-    and connection configuration are not proof of successful or safe runtime behavior.
-  </li>
-  <li>
-    Typed primitives underpin <span class="property property--portability">Portability</span> and make
-    <span class="property property--governance">Governance</span> a concrete checklist. Meridian typed its
-    pile into a primitive map &mdash; the seed of the next chapter's manifest, but not yet a manifest.
-  </li>
+  <li>Choose the trigger first: ambient guidance, a requested task or specialist know-how.</li>
+  <li>Read the package layout before predicting loose files or whole-plugin registration.</li>
+  <li>Count destinations, not tools. A shared path doesn't imply shared permissions.</li>
 </ul>
-
 <h3>Next</h3>
 <p>
-  You now have the nouns and a typed map. <a href="the-manifest-apm-yml.html">Chapter 4 &mdash; The
-  Manifest: apm.yml</a> turns Meridian's primitive map into a valid <code>apm.yml</code>: real dependency
-  syntax, pinned git sources, and the two buckets (<code>apm</code> and <code>mcp</code>) filled in for
-  the first time.
+  Meridian is ready to share one rule across all three tools.
+  <a href="the-manifest-apm-yml.html">Chapter 4 &mdash; The Manifest: apm.yml</a>
+  turns that choice into a reviewable declaration.
 </p>
           </div>
         </section>
@@ -881,7 +521,7 @@ dependencies:
 
       <footer class="site-footer chapter-footer">
         <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="https://isainative.substack.com/p/free-agentic-workflows-book" rel="noreferrer">Get the free PDF</a></p>
-        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.2 · Updated September 16, 2026</a></p>
+        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.3 · Updated December 23, 2026</a></p>
       </footer>
     </div>
   </div>

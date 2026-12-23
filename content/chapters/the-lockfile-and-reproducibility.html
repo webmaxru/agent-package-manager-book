@@ -1,218 +1,69 @@
-<!--
-  Chapter 6 - The Lockfile & Reproducibility (authored content fragment).
-  Injected by site/generate.py into site/chapters/the-lockfile-and-reproducibility.html
-  at each slot marker below. No page chrome, no h1/h2 (the shell renders those).
-  Historical baseline: APM 0.23.1 / book 1.1. The retained Meridian find snapshot
-  comes from content/research/06-the-lockfile-and-reproducibility-reference.md,
-  2026-07-02; its code and version stamp are not current execution evidence.
-  Edition 1.2 target: exactly APM 0.31.0, source commit
-  8fd10ac5eafee7ca77d41cc34ba139d812fdacd5.
-  Current evidence: content/research/updates/1.2/operations-reference.md OP06,
-  core-reference.md, theory.md, ch05-verification.md, and producer-reference.md
-  (SBOM export only). No CLI commands were executed during chapter authoring.
-  Current "observed" captions refer to recorded explorer executions, not a new
-  code-verifier verdict on this chapter.
-
-  Verifier aliases: RunRoot = orchestrator session files/book-v1.2;
-  OpsRoot = RunRoot/operations-probes; VerifyRoot = RunRoot/verify-ch05.
-  Prepared executable: RunRoot/apm-native/unpacked/apm-windows-x86_64/apm.exe
-  SHA-256: 0712ec0bab35fbc5ed995641097878641e8ebfa6c6576c64cde0aedba5c095c2.
-  Displayed apm commands abbreviate that absolute executable, never a moving PATH CLI.
-  Use fresh short normal-CWD copies with isolated home/cache, not the book checkout.
-  Probe IDs below map to OpsRoot/logs/<id>.json and .txt unless otherwise stated.
-  Repro = backend/examples/updates/1.2/operations/repro.
-  Real locks stay unedited; chapter lock excerpts are NOT restore inputs.
-  Cite official docs, not source-docs.
--->
+<!-- Chapter 6. Book 1.3 / APM 1.0.0. Evidence: content/research/updates/1.3/ch06-verification.md. -->
 
 <!-- SLOT: objective -->
 <p>
-  After this chapter you can read the source identities, hashes, and deployment ownership in
-  <code>apm.lock.yaml</code>, compare a restored setup with its recorded state, distinguish
-  <code>apm install --frozen</code>'s limited structural checks from content audit, and use
-  <code>apm lock</code> and <code>apm find</code> to separate resolution from deployment and trace
-  a tracked file's origin.
-</p>
-<p>
-  <strong>Edition 1.2 &mdash; inspected CLI: APM 0.31.0.</strong>
-  <a href="install-and-restore.html">Chapter 5</a> made the lockfile appear as a by-product; here it
-  becomes the subject &mdash; <span class="property property--reproducibility">Reproducibility</span>
-  made mechanical. Current examples use small recorded fixtures; the explicitly historical
-  v0.23.1 snapshot keeps its original evidence boundary.
+  After this chapter you can trace a deployed rule to its owner, distinguish a changed source
+  from an edited copy and recover a failed frozen restore without hand-editing the lockfile.
 </p>
 
 <!-- SLOT: concept-theory -->
-<h3>A manifest resolves; a lockfile freezes</h3>
-<p>
-  The package installs in <a href="install-and-restore.html">Chapter 5</a> wrote
-  <code>apm.lock.yaml</code>. You noticed <code>resolved_commit</code> and <code>content_hash</code>
-  in the Git example without yet studying them. Now ask the lockfile question familiar from npm,
-  pip, or Cargo: <em>how does another checkout reproduce a reviewed result rather than resolve
-  whatever is newest?</em>
-</p>
-<p>
-  The answer is a distinction. A <strong>manifest declares intent</strong>, and intent is often a moving
-  target: a dependency's ref can be a branch (<code>main</code>), a tag (<code>v1.2.0</code>), a commit
-  SHA, or a semver range (<code>^1.2.0</code>). A branch can move; a range can admit a newer matching
-  tag. Two <strong>fresh resolutions without the same lock</strong> can therefore select different
-  content from the same manifest. That is the agent-context version of &ldquo;works on my machine.&rdquo;
-</p>
-<p>
-  The <strong>lockfile records the resolution and deployment ownership</strong>. For unchanged Git
-  declarations, install reuses the recorded graph, including transitive commits and manifests.
-  Upstream changes do not silently become new inputs to that replay. Ordinary install can instead
-  <em>reconcile</em> edited declarations or local sources; a missing lock permits fresh resolution.
-  Keep the manifest, lock, local sources, targets, and CLI version together when comparing results
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">0.31.0 lockfile and replay contract</a>).
-</p>
-
-<h4 id="ch6-identity">Three questions, source-specific answers</h4>
-<p>
-  Separate <em>what you requested</em>, <em>what was selected</em>, and <em>how content is checked</em>.
-  For Git, <code>resolved_ref</code> &rarr; <code>resolved_commit</code> &rarr;
-  <code>content_hash</code> illustrates those questions. It is <strong>not a universal field set</strong>:
-</p>
-<table>
-  <caption>
-    Source identity in real 0.31.0 fixtures, not a synthetic combined lock schema.
-  </caption>
-  <thead>
-    <tr>
-      <th scope="col">Source and example</th>
-      <th scope="col">Recorded selection</th>
-      <th scope="col">Integrity boundary</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Git &mdash; <a href="install-and-restore.html#ch5-current-lock">Chapter 5's pinned public skill</a></td>
-      <td>Repository, host, <code>virtual_path</code>, full <code>resolved_commit</code>, and
-        <code>resolved_ref</code>; here both ref and commit are <code>fb285168&hellip;</code>.</td>
-      <td>Package-tree <code>content_hash</code> plus hashes for deployed files.</td>
-    </tr>
-    <tr>
-      <td>Local path &mdash; <code>operations/repro</code></td>
-      <td><code>repo_url: _local/package</code>, <code>source: local</code>,
-        <code>local_path: ./package</code>.</td>
-      <td>This emitted entry has deployed hashes, no Git ref/commit or package-tree hash.
-        Its source directory must travel with the project; a path is not a version pin.</td>
-    </tr>
-    <tr>
-      <td>Experimental registry &mdash; <code>operations/registry</code>'s <code>operations/exact</code></td>
-      <td><code>source: registry</code>, exact version/ref <code>1.0.0</code>,
-        archive <code>resolved_url</code> and <code>resolved_hash</code>; no Git commit.</td>
-      <td><code>resolved_hash</code> fingerprints the archive; package-tree and deployed hashes
-        describe different content. This fixture used an anonymous loopback server, not a public hub.</td>
-    </tr>
-  </tbody>
-</table>
-<p>
-  A source coordinate answers <em>where</em>; a hash answers <em>which content</em>.
-  Neither authenticates a publisher or proves a prompt benign.
-  <code>name</code> and ordinary Git/local <code>version</code> are self-asserted inventory metadata.
-  The pinned skill's <code>version: unknown</code> does not weaken its immutable Git commit; registry
-  and Git-semver versions have separate resolution roles
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/lockfile-spec.md#per-entry-fields" rel="noreferrer">identity and metadata fields</a>).
-</p>
-
-<h4>The hash follows the bytes, not the ref</h4>
-<p>
-  The historical <strong>v0.23.1</strong> Meridian captures make this distinction concrete:
-  separate resolutions selected transitive commits <code>a4aebcd4&hellip;</code> and
-  <code>3169734b&hellip;</code>, yet the selected skill's tree hash stayed
-  <code>sha256:9236d06a&hellip;</code>. These were <em>not</em> two replays of one unchanged lock.
-  The manifest's transitive edge floated; each generated lock still pinned its selected commit.
-  The risk is the next fresh resolution, not an upstream branch overriding an existing pin.
-</p>
-<ul>
-  <li>
-    <strong>Package-tree <code>content_hash</code>:</strong> sorted relative paths and actual
-    materialized file bytes. GitCache-backed subpath checkouts set <code>core.autocrlf=false</code>,
-    but that does not override every <code>.gitattributes</code> or <code>core.eol</code> rule, or
-    rewrite CRLF committed in source.
-  </li>
-  <li>
-    <strong>Deployed-file hashes:</strong> UTF-8 text normalizes CRLF to LF; binary content is hashed
-    raw. Changing only line endings can therefore change disk bytes without changing the canonical
-    deployed-text hash. Copilot, Claude, and Cursor projections can legitimately have different
-    frontmatter and different hashes.
-  </li>
-</ul>
-<p>
-  The 0.31.0 instruction probe changed all six deployed files to CRLF: CI audit exited
-  <code>0</code>, with the lock unchanged. That proves the deployed-text normalization boundary,
-  not universal cross-platform package-tree or cross-harness byte equality
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/lockfile-spec.md#per-entry-fields" rel="noreferrer">hash definitions</a>).
-</p>
-
-<h4>Generated, never hand-edited</h4>
-<p>
-  <code>apm.lock.yaml</code> is a <strong>generated record</strong>, not an authored file. You
-  edit <code>apm.yml</code>; APM writes the lockfile. The review story lives in the <em>diff</em>:
-  regenerate after an intended change, then review which identities, hashes, and ownership rows
-  moved. Generated does not mean authenticated &mdash; protect and review both files.
-  Reproducibility is not staleness, either: refreshing an unchanged declaration deliberately is
-  the <code>apm update</code> workflow in <a href="lifecycle.html">Chapter 7</a>.
-</p>
-
+<h3>A manifest can be right and a restore can still fail</h3>
 <aside class="meridian-beat">
   <h3>Meridian</h3>
   <p>
-    <strong>Priya</strong> adds a new shared Git dependency to the checkout project &mdash; selected
-    by a branch ref and absent from the old graph &mdash; and pushes the branch. On her laptop
-    everything works: <code>apm install</code>
-    resolved the package and updated <code>apm.lock.yaml</code> locally. But she commits only the
-    <code>apm.yml</code> change and <em>forgets to commit the regenerated lockfile</em>. CI runs
-    <code>apm install --frozen</code>, and the build <strong>fails</strong>: the manifest now names a
-    Git package the committed lockfile does not pin, so this missing-dependency check catches the
-    disagreement. The fix is <em>not</em> to hand-patch the
-    lockfile &mdash; Priya runs <code>apm install</code> to reconcile, <strong>reviews the lockfile diff
-    in the pull request</strong> (the new package's <code>resolved_commit</code> and
-    <code>content_hash</code> appear), and commits it. The reviewed setup restores again, and the team
-    adopts a rule: the lockfile is the reproducibility contract, reviewed and committed like the code it
-    pins. Note what did <em>not</em> happen &mdash; no upstream ref &ldquo;moved&rdquo;; the break was a
-    Git declaration that had outrun its own committed lockfile. This case does not make
-    <code>--frozen</code> a veto on <em>every</em> declaration change; its
-    <a href="#ch6-frozen-boundary">local-path exception</a> matters below. Whether to take a
-    <em>newer</em> version at all is <a href="lifecycle.html">Chapter 7</a>.
+    Priya adds the public skill from <a href="install-and-restore.html#ch5-pinned-manifest">Chapter 5</a>.
+    It installs on her laptop. She pushes the <code>apm.yml</code> change and forgets the
+    regenerated <code>apm.lock.yaml</code>. CI refuses the restore.
+  </p>
+  <p>
+    The commit she picked is still there. The problem is in the pull request: the team
+    never received a record of that choice. Can you fix it just by adding the commit ID
+    to the lockfile?
   </p>
 </aside>
+<p>
+  Look at what you'd have to invent. Which directory in the repository supplied the skill?
+  What else came with it? Which files did APM write, in which formats, and who owns each one?
+  A commit ID answers none of those questions by itself.
+</p>
+<p>
+  The <strong>manifest</strong> is the request. The <strong>lockfile</strong> is the generated
+  record of a resolution and, after installation, its managed deployments. APM's second promise,
+  <strong>Verified by lockfile</strong>, supports
+  <span class="property property--reproducibility">reproducibility</span>:
+  you can compare a restore with the reviewed record. If you record a bad rule, you can
+  reproduce that too. Review still matters
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/README.md#the-three-promises" rel="noreferrer">the three promises</a>).
+</p>
+
+<h4 id="ch6-identity">Three questions, three places to look</h4>
+<table>
+  <caption>How to read a dependency without mistaking its name for its identity.</caption>
+  <thead><tr><th scope="col">Question</th><th scope="col">Look for</th><th scope="col">What it doesn't tell you</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Which source?</th><td>Git host, repository, <code>resolved_commit</code> and any <code>virtual_path</code>; a registry artifact and selected version; or a <code>local_path</code>.</td><td>A path doesn't carry the local files. A tag doesn't guarantee a permanent mapping to a commit.</td></tr>
+    <tr><th scope="row">Which contents?</th><td>A package <code>content_hash</code> where recorded. Review source replacements and selected subdirectories too.</td><td>A package-tree digest isn't the SHA-256 of an individual rule. It doesn't authenticate a publisher.</td></tr>
+    <tr><th scope="row">Whose installed copy?</th><td>A deployment's kind, target, path or other value, owners, active owner and hash where available.</td><td>A directory can have no file hash. A managed entry in a shared settings file doesn't make APM the owner of the whole file.</td></tr>
+  </tbody>
+</table>
+<p>
+  Try reading <a href="install-and-restore.html#ch5-current-lock">the public skill's lock excerpt</a>
+  again. The requested ref and resolved commit are identical because we asked for a full commit.
+  A branch request would be different: the branch names the request; the lock records the
+  selected commit. Replaying a matching pin isn't a test of whether the branch moved.
+  Deliberately choosing an update belongs to <a href="lifecycle.html">Chapter 7</a>.
+</p>
 
 <!-- SLOT: in-apm -->
 <h3>Inside <code>apm.lock.yaml</code></h3>
 <p>
-  Read the file as a resolved inventory plus an ownership record, not just a list of versions.
-  The <a href="#ch6-current-setup">worked fixture</a> contains one local package and one workspace
-  instruction, each projected to Meridian's three targets. Its real lock makes the
-  <a href="#ch6-identity">local-versus-Git distinction</a> visible:
+  For the local exercise below, one instruction comes from <code>./package</code> and one
+  from the workspace. Here are two adjacent rows from the resulting deployment list. Compare
+  the paths and the owners before you look at the long hashes.
 </p>
-<!--
-  ch6-current-lock: selected scalar fields and two complete Copilot deployment rows from
-  Repro/apm.lock.yaml. Other rows and compatible deployed-file maps are omitted, not replaced.
-  Sources: repro-install, repro-restore, repro-frozen, repro-audit-ci;
-  OpsRoot/fixture-lock-provenance.json. Complete generated lock SHA-256:
-  79fe2a70ae0c8b9987ddd0105d013c6593a6c3fd8135ae94601d4df58fd22772.
-  Hash normalization: hash-crlf-ci and assertions/hash-crlf-vs-raw.json.
--->
 <figure class="code-example" id="ch6-current-lock">
-  <figcaption>
-    Selected fields and two intact ownership rows from
-    <code>backend/examples/updates/1.2/operations/repro/apm.lock.yaml</code>.
-    Other rows and compatible file lists/hash maps are omitted. Use the complete fixture lock
-    for replay, <strong>never this excerpt</strong>.
-    <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-yaml">lockfile_version: '1'
-apm_version: 0.31.0
-dependencies:
-- repo_url: _local/package
-  name: operations-library
-  version: 1.0.0
-  package_type: apm_package
-  source: local
-  local_path: ./package
-deployments:
-- kind: project-relative
+  <figcaption>Two entries under <code>deployments</code>, copied from the generated format-4 lock. Not a complete lockfile. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml">- kind: project-relative
   target: copilot
   value: .github/instructions/library.instructions.md
   runtime: null
@@ -232,257 +83,279 @@ deployments:
   content_hash: sha256:2399c0e96cf03bf9b386d6a1f00ae3afadee2b1d58c21f321765549e27e716b3</code></pre>
 </figure>
 <p>
-  Each <code>deployments</code> row identifies a destination through <code>kind</code>,
-  <code>target</code>, <code>value</code>, <code>runtime</code>, and <code>scope</code>.
-  <code>owners</code> records its claimants, oldest to newest; <code>active_owner</code> names the
-  current one and must be a member of that list.
-  Here the dependency's ownership key is <code>./package</code>, while <code>.</code> owns the
-  workspace instruction. A row's <code>content_hash</code> describes that deployed content,
-  <em>not</em> the dependency's entire tree. Native-entry and directory rows need not carry a file hash
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/lockfile-spec.md#canonical-deployment-rows" rel="noreferrer">canonical ownership rows</a>).
-</p>
-<p>
-  The compatible per-dependency <code>deployed_files</code> list and <code>deployed_file_hashes</code> map
-  remain in the full file. Root <code>.apm/</code> outputs also retain
-  <code>local_deployed_files</code>/<code>local_deployed_file_hashes</code>.
-  A larger Git graph adds <code>depth</code> and <code>resolved_by</code> for transitive provenance.
-  An MCP-only project can have an empty APM dependency list alongside <code>mcp_servers</code>,
-  <code>mcp_configs</code>, <code>mcp_target_servers</code>, and URI ownership rows.
-  Do not infer one dependency shape from another.
-</p>
-<p>
-  <strong>New locks omit <code>generated_at</code>.</strong> A legacy timestamp was retained on an
-  unchanged restore, but it is not a change oracle. Git-semver locks still record
-  <code>constraint</code>, <code>resolved_tag</code>, and <code>resolved_at</code> under format
-  <code>'2'</code>; registry locks also use format <code>'2'</code>. Even <code>apm_version</code>
-  is optional: Chapter 5's root-local-only lock omitted it. Prove a no-op by comparing
-  <strong>complete lock bytes and expected outputs</strong>, as in the
-  <a href="#ch6-current-restore">current restore exercise</a>, not by watching a timestamp or
-  an installed-package counter.
+  Both are Copilot files. Only the first belongs to the dependency. The second belongs to
+  <code>.</code>, the project itself. The <code>owners</code> list can name more than one
+  claimant; <code>active_owner</code> identifies the current provider. Use that trail to find
+  the source to change. Don't debug an instruction by editing whichever generated file your
+  editor opened first.
 </p>
 
-<h4 id="ch6-frozen-boundary"><code>apm install --frozen</code> &mdash; a limited structural gate</h4>
+<h4>Two version numbers to keep apart</h4>
 <p>
-  CI should not silently invent an unreviewed dependency resolution. Frozen install requires an
-  existing lock and checks structural conditions, including missing direct Git dependencies and
-  declared MCP configuration. But <strong>it is not a universal declaration-change veto</strong>.
-  The independent <a href="install-and-restore.html#ch5-frozen-boundary">Chapter 5 check</a>
-  added a <em>new local path declaration</em> while retaining the old lock: frozen install exited
-  <code>0</code>, deployed the new skill, and rewrote that lock. The direct-dependency presence
-  checker skips local paths
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/src/apm_cli/install/plan.py#L453-L487" rel="noreferrer">0.31.0 structural check</a>).
+  <code>lockfile_version: '4'</code> names a format. <code>apm_version: 1.0.0</code> names
+  the writer. Neither is the dependency version. New locks with content hashes use format 4.
+  For the package hash, format 4 uses the sorted paths and each file's own digest where the
+  old format used paths and raw contents. Even line endings in a local package can change
+  that digest. We saw different package hashes for LF and CRLF sources, yet identical hashes
+  for the two deployed Copilot files above. See the
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/lockfile-spec.md" rel="noreferrer">lockfile reference</a>.
 </p>
-<!--
-  Frozen cases: frozen-missing-lock, frozen-missing-direct, frozen-missing-local-path,
-  public-frozen-ref-edit-same-commit, public-frozen-promote-transitive-shortpath,
-  frozen-edited-deployment, frozen-mcp-manifest-changed, frozen-mcp-native-changed.
-  Critical independent exception: VerifyRoot/logs/frozenlocal-new-local-frozen.json
-  (0; one dependency became two), plus frozenlocal-missing-git-frozen (1, no writes).
-  Do not turn equivalent-ref/promotion observations into an arbitrary-ref-change guarantee.
--->
-<table>
-  <caption>Bounded 0.31.0 observations for <code>apm install --frozen</code>, not a universal consistency test.</caption>
-  <thead>
-    <tr>
-      <th scope="col">Situation</th>
-      <th scope="col">Exit</th>
-      <th scope="col">Observed boundary</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Lockfile missing entirely</td>
-      <td><code>1</code></td>
-      <td>Requires a lock; no project writes.</td>
-    </tr>
-    <tr>
-      <td>New direct Git package absent from the old lock</td>
-      <td><code>1</code></td>
-      <td>Names the missing package; no project writes. Priya's case.</td>
-    </tr>
-    <tr>
-      <td><strong>New local path declaration, old lock retained</strong></td>
-      <td><code>0</code></td>
-      <td>Installed the new local skill and changed the lock.</td>
-    </tr>
-    <tr>
-      <td>Declared local source directory missing</td>
-      <td><code>1</code></td>
-      <td>A local source must actually exist; it cannot be fetched from a Git pin.</td>
-    </tr>
-    <tr>
-      <td>Full-SHA selector changed to the public tag at the same commit</td>
-      <td><code>0</code></td>
-      <td>Lock metadata changed; not a literal-ref-string gate.</td>
-    </tr>
-    <tr>
-      <td>Already locked transitive skill declared directly at its locked SHA</td>
-      <td><code>0</code></td>
-      <td>Lock changed to represent the direct declaration.</td>
-    </tr>
-    <tr>
-      <td>Root MCP arguments changed in the manifest, old lock retained</td>
-      <td><code>1</code></td>
-      <td>Manifest-to-lock MCP configuration differs.</td>
-    </tr>
-    <tr>
-      <td>Native output edited, declaration unchanged</td>
-      <td><code>0</code></td>
-      <td>The tested instruction was restored; the tested native MCP edit was left unchanged.
-        Neither was rejected as content drift by the frozen preflight.</td>
-    </tr>
-  </tbody>
-</table>
 <p>
-  Frozen install can materialize files and change lock metadata; its successful exit does not
-  prove that the committed contract stayed unchanged. Nor is it an audit of native file bytes.
-  The CLI's reminder is literal:
-  <code>Lockfile presence verified. Run 'apm audit' for on-disk content integrity.</code>
-  With unchanged Git declarations, a moving upstream branch is handled by replaying the locked
-  commit, not by comparing the remote branch during preflight
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">frozen mode and locked replay</a>).
+  APM 1.0 reads formats 1 through 4. A no-op doesn't restamp the lock; don't
+  &ldquo;upgrade&rdquo; the number with a text editor. APM 0.36.1 and older can't read
+  format 4. Versions 0.37.0 through 0.39.1 can read it but refuse newer writers.
+  From 0.39.2, a newer writer alone warrants a warning when the format is supported.
+  An unsupported format still stops the command. And <code>apm audit --ci</code> refuses
+  unknown fields other than <code>x-</code> extensions, even if install can preserve them.
+  Upgrade CI, bots and contributors <em>before</em>
+  regenerating shared locks. See the
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/compatibility.md" rel="noreferrer">compatibility contract</a>
+  and the <a href="https://github.com/microsoft/apm/blob/v1.0.0/src/apm_cli/deps/lockfile.py" rel="noreferrer">1.0 format selection code</a>.
+</p>
+<aside class="callout callout-info">
+  <h4>An actual 0.31.0 migration</h4>
+  <p>
+    With Chapter 4's original source and its 0.31.0 lock in a fresh Git project, the new CLI
+    could read the lock. Frozen restore still exited 1: the regenerated Cursor rule didn't
+    match the old recorded bytes. APM rolled back the projections. An ordinary install then
+    recorded the current render in format 4. Reading a format and reproducing an old renderer
+    are different tests. Review the rule diff as carefully as the lock diff.
+  </p>
+</aside>
+
+<h4 id="ch6-frozen-boundary">What frozen protects</h4>
+<p>
+  <code>apm install --frozen</code> can write files. That's how it restores an empty
+  checkout. What it cannot do is rewrite an incomplete lock to make the run pass.
+  For a project with actual dependencies, expect it to require the lock, compare the
+  declaration and local source evidence, and check the recorded deployed bytes.
+  A changed file can stop it before deployment. A mismatch only apparent after rendering
+  can fail later. APM can restore deployed files, but don't assume a failed run undoes
+  downloads, arbitrary scripts or the removal of a newly denied hook
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/install.md" rel="noreferrer">frozen mode and recovery</a>).
+</p>
+<p>
+  Don't confuse <em>frozen</em> with <em>offline</em>. A clean machine can need Git access,
+  the package bytes and current policy. When upgrading from 0.31.0, plan a first online
+  install in each environment to establish Git commit reachability again. APM requires
+  reachable Git commits and exact origin branch or tag names. A cached tree alone isn't a
+  promise of replay. Also check locks written by 0.36.0 if two dependency paths selected
+  different skills or targets from one package. Regenerate that shared selection with the
+  upgraded writer before enabling the CI gate
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/CHANGELOG.md" rel="noreferrer">0.36.1 and 0.39.0 upgrade notes</a>).
+</p>
+<p>
+  CI ordinarily selects frozen mode for a plain install when a lock exists. With no lock it
+  can resolve one instead. If the build must reject a missing lock, require the file and pass
+  <code>--frozen</code> explicitly. Keep <code>apm audit --ci</code> as a separate check:
+  it can replay in scratch and check drift and policy. Read the warnings too. Our scratch
+  repositories had no organization remote, so a passing audit here didn't establish organization
+  compliance. <a href="enterprise-at-fleet-scale.html">Chapter 11</a> covers the runner.
 </p>
 
-<h4>Audit can replay in scratch &mdash; cold is not offline</h4>
-<!--
-  Acquisition evidence: public-cold-ci (0), public-cold-offline-ci (1),
-  public-cold-frozen (0), public-full-git-apm-cold-shortpath (0),
-  cold-local-audit-ci (0), cold-local-frozen (0).
-  MCP coverage: operations-reference.md OP06.2 and OP07.2; mcp suite.
--->
+<h4>Why not just run <code>apm lock</code>?</h4>
 <p>
-  <code>apm audit --ci</code> checks supported content, consistency, and ownership separately.
-  It can acquire locked sources into an <strong>owned scratch replay</strong> when modules/cache
-  are absent. Clean public and local cold probes left the checkout unchanged; public replay with
-  acquisition deliberately unavailable exited <code>1</code>, not a harmless skip.
-  <span class="needs-network">Cold public restore or CI audit may need network access.</span>
-  A warm cache or local-only success is not proof of an offline deployment plan
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/audit.md" rel="noreferrer">CI scratch replay</a>).
+  You can resolve dependencies for review before deploying them. Try the following on a
+  <em>separate fresh copy</em> of the four local inputs below, before any install.
 </p>
-<p>
-  Audit is not a universal native-configuration check either: in the tested MCP-only project,
-  CI audit did not detect missing or edited native MCP configuration. Frozen install recreated
-  the missing file but left the edit intact. Check such harness-specific state separately rather
-  than treating a clean exit as byte certification. <a href="lifecycle.html">Chapter 7</a> develops
-  audit; <a href="security-by-default.html">Chapter 8</a> develops its security boundaries.
-</p>
-
-<h4><code>apm lock</code> &mdash; write the contract without deploying</h4>
-<p>
-  Sometimes you want to resolve a declaration for review without altering harness files.
-  <code>apm lock</code> separates those jobs: it can acquire/materialize dependency metadata and
-  write the lock, but does not deploy or delete harness files. Crucially, it
-  <strong>preserves existing deployment state</strong> for later reconciliation
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/lock.md" rel="noreferrer">lock-only behavior</a>).
-</p>
-<!--
-  ch6-lock-only: same command in TWO separate Repro copies; see setup in caption/table.
-  lock-retains-ownership: installed baseline, delete only the Copilot library canary,
-  KEEP the complete prior lock. Exit 0; canary absent, all lock bytes retained.
-  lock-new-resolution-only: fresh authored inputs only, no prior lock or harness outputs.
-  Exit 0; modules/lock created, no deployment rows or harness files.
-  Follow-up target-contraction-lock-only/install/ci distinguishes preservation from cleanup.
--->
 <figure class="code-example" id="ch6-lock-only">
-  <figcaption>
-    Run this command once in each <em>separate</em> local scratch copy described below.
-    Both recorded runs exited <code>0</code>; neither deployed harness files. Offline fixture.
-    <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
+  <figcaption>Resolve without populating the harness folders. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre><code class="language-bash">apm lock</code></pre>
 </figure>
+<p>
+  The command wrote a local dependency row and <code>deployments: []</code>. It could
+  populate <code>apm_modules/</code>, but didn't write the six rules. Running
+  <code>apm install --frozen</code> next exited 1: the six outputs weren't recorded.
+  APM removed the unrecorded files again and left the lock alone. Run
+  <code>apm install --no-frozen</code> in a maintainer checkout to record the intended
+  deployments, then run frozen again. An existing lock can retain previous deployment rows;
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/lock.md" rel="noreferrer">lock-only resolution</a>
+  isn't a pruning operation either.
+</p>
+<aside class="leader-callout">
+  <h3>For engineering leaders</h3>
+  <p>
+    In a dependency review, ask for the source diff, the lock diff and the deployed diff.
+    A changed package pin and a formatting change to a generated rule are different reasons
+    to inspect a pull request. Make sure your bots can read the new format before accepting
+    either change.
+  </p>
+</aside>
+
+<!-- SLOT: when-to-use-pitfalls -->
+<h3>Which side changed?</h3>
 <table>
-  <caption>Same lock-only command, different prior deployment state.</caption>
-  <thead>
-    <tr><th scope="col">Scratch setup</th><th scope="col">Recorded result</th></tr>
-  </thead>
+  <caption>Choose the recovery from the evidence, not just the exit code.</caption>
+  <thead><tr><th scope="col">Symptom</th><th scope="col">First question</th><th scope="col">Safe next step</th></tr></thead>
   <tbody>
-    <tr>
-      <td>Installed <code>repro</code>; keep its lock, delete only
-        <code>.github/instructions/library.instructions.md</code> as a canary.</td>
-      <td>Canary stayed absent; previous file hashes, ownership, and complete lock bytes remained.</td>
-    </tr>
-    <tr>
-      <td>Source-only <code>repro</code>; no previous lock or harness outputs.</td>
-      <td>Resolution-only lock and modules appeared; no deployment rows or harness files.</td>
-    </tr>
+    <tr><td>Manifest dependency missing from the lock</td><td>Did we intend to add it?</td><td>Undo the accidental declaration or regenerate in a maintainer checkout and review the addition.</td></tr>
+    <tr><td>Local source differs from its snapshot</td><td>Was the <em>source</em> edit intentional?</td><td>Restore the source or explicitly accept the change with a non-frozen install and review the new outputs.</td></tr>
+    <tr><td>Deployed file differs from the recorded hash</td><td>Is there useful work in the <em>copy</em>?</td><td>Save it outside the project, compare against the source, then restore the generated copy. Move any intended fix upstream.</td></tr>
+    <tr><td>Unreadable lock format</td><td>Which reader is too old?</td><td>Upgrade that reader. Don't delete the lock, edit the format number or substitute a fresh resolution.</td></tr>
+    <tr><td>Source unavailable</td><td>Is this a cold runner, an inaccessible host or an unreachable pin?</td><td>Restore access or obtain a reviewed replacement. Don't turn a frozen check into an update.</td></tr>
   </tbody>
 </table>
 <p>
-  Keeping ownership is not proof that files are still present. After a target contraction,
-  lock-only generation also retained Claude/Cursor files and their ownership; ordinary install
-  performed the cleanup. Use <code>apm lock</code> to compute the record without deployment,
-  not to repair a missing file or erase cleanup history.
+  Keep the original error. When a run actually leaves an interrupted install, follow the
+  recovery command APM names and preserve any retained snapshots
+  (<a href="install-and-restore.html">Chapter 5</a>). A refusal to accept an edited rule
+  isn't permission to overwrite it.
+</p>
+<h4>Timestamp the inventory, not the restore</h4>
+<p>
+  New locks omit <code>generated_at</code>. To check a restore, compare the lock
+  bytes and the resulting files. A timestamp on an exported inventory is a different thing:
+  it describes the report. This optional export uses the local lock generated below.
+</p>
+<figure class="code-example" id="ch6-sbom-export">
+  <figcaption>Write a CycloneDX software bill of materials with an explicit report timestamp. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm lock export --format cyclonedx --timestamp 2026-12-23T00:00:00+00:00 -o sbom.cdx.json</code></pre>
+</figure>
+<p>
+  The date appeared in <code>metadata.timestamp</code> in <code>sbom.cdx.json</code>.
+  The lock didn't change. Treat the export as an inventory, not a signature or a record of
+  what an agent actually ran.
 </p>
 
-<h4>An SBOM timestamp is a different clock</h4>
+<!-- SLOT: worked-example -->
+<h3 id="ch6-current-setup">Reproduce Priya's CI failure</h3>
+<h4>1. Start with a local project</h4>
 <p>
-  Inventory export serializes a lock; it does not re-resolve or authenticate its contents.
-  The inspected help documents <code>apm lock export --timestamp</code> as an
-  <strong>SBOM timestamp control</strong>, with fallback to <code>SOURCE_DATE_EPOCH</code>, a legacy
-  lock timestamp, then the Unix epoch. That help/source contract is distinct from execution evidence:
-  separate producer probes actually exported CycloneDX and SPDX and repeated the fixed-timestamp
-  CycloneDX export byte-identically. Neither operation restores <code>generated_at</code> to new locks
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/lock.md#export-sbom-inventory" rel="noreferrer">inventory export</a>).
+  Make a fresh Git repo with these four UTF-8 files. Use LF endings and a final newline
+  to compare with the hashes shown here. No external dependency or executable is needed
+  until the optional Git repair. Keep the chapter's main checkout separate from the
+  lock-only experiment.
 </p>
-<!--
-  ch6-sbom-export: NOT an OpsRoot/repro execution.
-  Input: backend/examples/updates/1.2/producer/pinned-bundle, its genuine installed lock.
-  RunRoot/producer-probes/logs/sbom-cyclonedx, sbom-cyclonedx-repeat, sbom-spdx (all 0).
-  Help-only source: OpsRoot/logs/help-lock-export-help; no export ran in that probe.
-  See producer-reference.md section 5 for byte-repeat evidence and unsigned-inventory limits.
--->
-<figure class="code-example" id="ch6-sbom-export">
-  <figcaption>
-    Recorded example using the genuine lock in
-    <code>backend/examples/updates/1.2/producer/pinned-bundle</code>, not a run on <code>repro</code>.
-    Export reads the existing lock without fetching packages; both identical
-    invocations exited <code>0</code>. <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-bash">apm lock export --format cyclonedx --timestamp '2026-09-16T00:00:00+00:00' -o sbom.cdx.json</code></pre>
+<figure class="code-example" id="ch6-repro-manifest">
+  <figcaption>Root <code>apm.yml</code> &mdash; the workspace depends on the local library. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml"># Recorded identity, three target projections, and a local dependency.
+name: operations-repro
+version: 1.0.0
+targets: [copilot, claude, cursor]
+dependencies:
+  apm:
+    - path: ./package
+  mcp: []
+includes: auto</code></pre>
+</figure>
+<figure class="code-example" id="ch6-library-manifest">
+  <figcaption><code>package/apm.yml</code> &mdash; the library has no dependencies. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml"># A safe local source; no network or executable primitives.
+name: operations-library
+version: 1.0.0
+dependencies: {}</code></pre>
+</figure>
+<figure class="code-example" id="ch6-workspace-rule">
+  <figcaption><code>.apm/instructions/workspace.instructions.md</code> in the project. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-markdown">---
+applyTo: "**"
+---
+# Workspace review
+
+Document the expected outcome before changing a test.</code></pre>
+</figure>
+<figure class="code-example" id="ch6-library-rule">
+  <figcaption><code>package/.apm/instructions/library.instructions.md</code> in the dependency. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-markdown">---
+applyTo: "**"
+---
+# Library review
+
+Keep examples small and record their expected result.</code></pre>
 </figure>
 
-<h4><code>apm find</code> &mdash; trace a tracked file to its origin</h4>
+<h4>2. Record and replay</h4>
+<figure class="code-example" id="ch6-current-restore">
+  <figcaption>Run from the root. Save the first lock outside the project for comparison. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm install
+apm install
+apm install --frozen
+apm audit --ci</code></pre>
+</figure>
 <p>
-  <em>&ldquo;Where did this instruction come from?&rdquo;</em> is the provenance question behind
-  <code>apm find</code>. It reads the lock's deployed-file records; <code>--source</code> adds the
-  source coordinate. This is a lookup, not a fresh hash check or publisher authentication
-  (<a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/reference/cli/find.md" rel="noreferrer">provenance lookup</a>).
+  We got two rules per target and the same lock bytes after every command. The dependency
+  row recorded <code>local_path: ./package</code> and a package hash. The six deployment
+  rows included the pair <a href="#ch6-current-lock">shown above</a>.
+  This experiment checks native deployments. The reminder about compiling Claude root
+  instructions is a separate task; see <a href="install-and-restore.html#ch5-compile-check">the compile step</a>.
 </p>
-<!--
-  ch6-current-find: an unchanged installed Repro copy.
-  Sources: find-package-source (0; "_local/package  ./package"),
-  find-local-source (0; ".  (workspace)"), find-untracked (1).
-  Expected miss is deliberate; no fixture mutation or network needed.
--->
 <figure class="code-example" id="ch6-current-find">
-  <figcaption>
-    Lookup in the installed <code>repro</code> fixture: dependency, workspace source, then a deliberate
-    untracked-path query. Recorded exits: <code>0 / 0 / 1</code>. Offline.
-    <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
+  <figcaption>Read ownership from the lock. The third lookup is intentionally unsuccessful. <span class="apm-version">apm v1.0.0</span></figcaption>
   <pre><code class="language-bash">apm find .github/instructions/library.instructions.md --source
 apm find .github/instructions/workspace.instructions.md --source
 apm find .github/not-owned.md</code></pre>
 </figure>
 <p>
-  The first reports <code>_local/package  ./package</code>; the second reports
-  <code>.  (workspace)</code>. The third reports that the path is not tracked. Compare those answers
-  with the <a href="#ch6-current-lock">two ownership rows</a>: source identity and deployment
-  ownership answer related but different questions.
+  The first pointed to <code>_local/package</code> at <code>./package</code>, the second to
+  <code>. (workspace)</code>. The last exited 1: no package tracked that path in the lock.
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/find.md" rel="noreferrer">Find</a>
+  answers an ownership question, not an integrity check.
 </p>
+
+<h4>3. Change the copy, not the source</h4>
+<p>
+  In this disposable checkout only, append a blank line and <code>Scratch change.</code> to
+  <code>.github/instructions/library.instructions.md</code>. Leave <code>package/</code> alone.
+  Run <code>apm install --frozen</code>. We got exit 1, the path and the expected and observed
+  hashes. The edit was still there. So was the unchanged lock.
+</p>
+<p>
+  Move the edited file out of the checkout and keep it for comparison. Run these two commands
+  after the move. The first rematerializes the missing copy; the second verifies it.
+</p>
+<figure class="code-example" id="ch6-repro-suite">
+  <figcaption>Restore the generated file without throwing away your saved edit. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm install
+apm install --frozen</code></pre>
+</figure>
+<p>
+  Changing the library <em>source</em> instead produced a different failure in another copy:
+  <code>./package</code> differed from its locked snapshot. Moving a deployed file won't fix
+  that. Restore the source, or accept the reviewed source change with a non-frozen install.
+</p>
+
+<h4>4. Leave the lock behind</h4>
+<p>
+  Now replace only the root <code>dependencies</code> section. Keep the old lock exactly as
+  it was. This is what CI sees in Priya's incomplete change.
+</p>
+<figure class="code-example" id="ch6-missing-git-manifest">
+  <figcaption>Root manifest edit &mdash; one new Git selection. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-yaml">dependencies:
+  apm:
+    - path: ./package
+    - git: microsoft/apm-sample-package
+      ref: fb2851683be0e0e7711421d518bd8dba23b0b1f6
+      path: .apm/skills/style-checker
+  mcp: []</code></pre>
+</figure>
+<figure class="code-example" id="ch6-missing-git-frozen">
+  <figcaption>Expected failure &mdash; the new dependency isn't locked. <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm install --frozen</code></pre>
+</figure>
+<p>
+  Exit 1 again, but this time no file-hash complaint. APM named the skill as declared in
+  <code>apm.yml</code> but missing from <code>apm.lock.yaml</code>. It didn't add the row.
+  Without public access you can stop here and undo the manifest edit to return to the local case.
+</p>
+<figure class="code-example" id="ch6-reconcile">
+  <figcaption>Maintainer checkout only &mdash; accept the intended addition, then verify. <span class="needs-network">Requires public GitHub access.</span> <span class="apm-version">apm v1.0.0</span></figcaption>
+  <pre><code class="language-bash">apm install --no-frozen
+apm install --frozen
+apm audit --ci</code></pre>
+</figure>
+<p>
+  Pause after the first line. Compare the new commit, selected path, hash and deployment
+  owners with <a href="install-and-restore.html#ch5-current-lock">the skill you intended to add</a>.
+  The last two commands passed without changing the new lock. Priya can now include the
+  reviewed lock and team outputs with her manifest. CI keeps its frozen check.
+</p>
+
 <details>
-  <summary>Historical Meridian provenance snapshot &mdash; APM 0.23.1</summary>
-  <!-- ch6-find-historical: original Ch6 find code block retained unchanged; old-code-blocks.json line 398. -->
+  <summary>Historical ownership lookups &mdash; 2026-07-02, original full package only</summary>
   <figure class="code-example" id="ch6-find-historical">
-  <figcaption>
-    Original full-package lookup capture, 2026-07-02. <code>--path</code> shows the transitive chain;
-    it remains in the 0.31.0 help, but this transcript was not rerun at that version.
-    The commit prefix is historical: an unpinned manifest edge still had a pinned commit in this
-    lock. Lookup is offline and says nothing about current on-disk integrity.
-    <span class="apm-version">apm v0.23.1</span>
-  </figcaption>
-  <pre><code class="language-text">$ apm find .github/instructions/design-standards.instructions.md
+    <figcaption>Original lookup transcript. The transitive chain and old pin aren't part of today's single-skill exercise. <span class="apm-version">apm v0.23.1</span></figcaption>
+    <pre><code class="language-text">$ apm find .github/instructions/design-standards.instructions.md
   microsoft/apm-sample-package                         # the owning package
 
 $ apm find .github/instructions/design-standards.instructions.md --source
@@ -500,360 +373,18 @@ $ apm find .github/instructions/meridian-checkout.instructions.md --source
 
 $ apm find .github/does-not-exist.md
   [x] '.github/does-not-exist.md' is not tracked by any installed package in apm.lock.yaml.   # exit 1</code></pre>
-</figure>
+  </figure>
 </details>
-
-<aside class="leader-callout">
-  <h3>For engineering leaders</h3>
-  <p>
-    Reproducibility is the bridge between developer experience and compliance, and the lockfile is its
-    load-bearing beam. On the DX side, a reviewed manifest/lock pair, fixed CLI and targets, and
-    available local sources replace hand-copying with repeatable materialization. On the compliance
-    side, the lock is a reviewable inventory of source identity and deployment ownership;
-    <code>apm find</code> traces recorded files, not everything a runtime might read.
-    If you cannot identify <em>which agent context shipped</em>, investigating a regression becomes
-    archaeology. Require frozen installation <em>with an unchanged-contract comparison</em> and
-    separate integrity checks, not frozen's exit code alone. Review the lockfile diff like a code
-    dependency change; do not mistake an unsigned inventory for publisher or runtime attestation.
-  </p>
-</aside>
-
-<!-- SLOT: when-to-use-pitfalls -->
-<h3>Treat the lockfile as a contract</h3>
-<p>
-  Choose the job first: replay, reconcile, verify, resolve without deployment, or trace provenance.
-  A successful command answers its own question, not all five.
-</p>
-<table>
-  <caption>Which lockfile-related command to reach for, by intent.</caption>
-  <thead>
-    <tr>
-      <th scope="col">You want to&hellip;</th>
-      <th scope="col">Run&hellip;</th>
-      <th scope="col">Because</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>set up or re-materialize a cloned repo</td>
-      <td><code>apm install</code> (bare)</td>
-      <td>Replays unchanged Git intent; reconciles changed declarations or local sources
-        (<a href="install-and-restore.html">Chapter 5</a>).</td>
-    </tr>
-    <tr>
-      <td>materialize a reviewed contract in CI</td>
-      <td><code>apm install --frozen</code></td>
-      <td>Requires a lock and performs limited structural checks; also reject unexpected
-        manifest/lock changes.</td>
-    </tr>
-    <tr>
-      <td>check supported deployed content and ownership</td>
-      <td><code>apm audit --ci</code></td>
-      <td>Separate integrity/replay checks; cold acquisition can need network and native coverage varies.</td>
-    </tr>
-    <tr>
-      <td>resolve/review without changing harness files</td>
-      <td><code>apm lock</code></td>
-      <td>Writes resolution state, retains existing deployment ownership, deploys/deletes no harness files.</td>
-    </tr>
-    <tr>
-      <td>find where a deployed file came from</td>
-      <td><code>apm find &lt;file&gt;</code></td>
-      <td>Looks up recorded ownership/source, not current integrity or publisher identity.</td>
-    </tr>
-    <tr>
-      <td>move to newer versions</td>
-      <td><code>apm update</code> (<a href="lifecycle.html">Chapter 7</a>)</td>
-      <td>Reproducibility is not staleness; review intentional refreshes separately.</td>
-    </tr>
-  </tbody>
-</table>
-
-<aside class="callout callout-warn">
-  <h3>Pitfall: never hand-edit <code>apm.lock.yaml</code></h3>
-  <p>
-    Hand-patching the lockfile to make CI green produces
-    a lockfile that no resolution actually created &mdash; a fiction that will mislead the next restore
-    and the next audit. When <code>--frozen</code> reports drift, the correct fix is to change the
-    manifest if needed and <strong>regenerate</strong> (<code>apm install</code>, or <code>apm lock</code>
-    for resolution review before deployment), then review and commit the resulting diff.
-    Fix the recipe and rebuild the record;
-    do not forge the record.
-  </p>
-</aside>
-
-<aside class="callout callout-warn">
-  <h3>Pitfall: <code>--frozen</code> checks structure, not bytes</h3>
-  <p>
-    Do not turn &ldquo;presence verified&rdquo; into &ldquo;all declarations and native bytes match.&rdquo;
-    <a href="#ch6-frozen-boundary">New local declarations, equivalent Git refs, and promoted transitives</a>
-    can change a lock during frozen install. Managed instructions can be repaired rather than rejected.
-    Use <code>apm audit --ci</code> for the separate supported integrity checks; ordinary bare audit
-    treats routine replay drift as advisory. Neither command proves every native MCP file correct.
-  </p>
-</aside>
-
-<aside class="callout callout-info">
-  <h3>Commit the re-locked file &mdash; and review its diff</h3>
-  <p>
-    Treat the diff with the same seriousness as a <code>package-lock.json</code> change.
-    The nearest safe materialization workflow is:
-  </p>
-  <ol>
-    <li>Pin the CLI and manifest targets; include reviewed local source directories.</li>
-    <li>Save the committed manifest/lock bytes, run <code>apm install --frozen</code> in a disposable
-      checkout, and fail CI if either file changed &mdash; even when install exited <code>0</code>.</li>
-    <li>Run <code>apm audit --ci</code>, and check native configuration separately where coverage
-      requires it. Investigate a failure; do not suppress drift to obtain a clean result.</li>
-  </ol>
-  <p>
-    If CI's purpose is to verify <em>already committed deployments</em>, audit before installing:
-    a restore can repair the evidence you meant to inspect. Meridian commits its authored sources,
-    manifest, lock, and reviewed harness outputs; <code>apm_modules/</code> is auto-gitignored
-    materialization, not the source of truth. Protecting the CI job and its policy inputs is
-    <a href="enterprise-at-fleet-scale.html">Chapter 11</a>'s concern.
-  </p>
-</aside>
-
-<!-- SLOT: worked-example -->
-<h3>The CI break, mechanically</h3>
-<p>
-  Meridian shipped <strong>v0.2.0</strong> in <a href="install-and-restore.html">Chapter 5</a> with one
-  pinned dependency and one <code>review</code> script. Priya's next lesson is to commit the
-  regenerated lock, not merely the new declaration. Rehearse that boundary with a small
-  <strong>separate fixture</strong>, rather than an inaccessible private package or an invented
-  lockfile diff. This exercise does not change Meridian's milestone or canonical manifest.
-</p>
-
-<h4 id="ch6-current-setup">1. Start with real local inputs</h4>
-<p>
-  Use <a href="https://github.com/microsoft/apm/releases/tag/v0.31.0" rel="noreferrer">APM 0.31.0</a>,
-  not a moving latest release. From
-  <code>backend/examples/updates/1.2/operations/repro/</code>, copy the two manifests below plus
-  <code>.apm/instructions/workspace.instructions.md</code> and
-  <code>package/.apm/instructions/library.instructions.md</code> into a new short scratch directory
-  outside the book checkout. Include the hidden directories. These sources contain only small
-  instructions: no executable primitives or network dependencies.
-</p>
-<p>
-  For this first-generation exercise, keep the fixture's genuine <code>apm.lock.yaml</code>
-  separately for comparison; start without modules, native outputs, or a lock in scratch.
-  A real clone-and-restore workflow instead brings the committed lock from the start.
-</p>
-<!--
-  ch6-repro-manifest: exact Repro/apm.yml.
-  ch6-library-manifest: exact Repro/package/apm.yml.
-  Sources: repro-install/restore/frozen/audit-ci; base_probes.py selected "repro".
-  Authored source hashes:
-  .apm/instructions/workspace.instructions.md =
-    88bddf525846c8fa1f4dd8ef500632020409a9a3abdc3a59e74a9e8729c4c50e
-  package/.apm/instructions/library.instructions.md =
-    e236df26e1700b25aee4c79922bade77ca14c2c65643a2d485665da083757989
-  Copy bytes; never regenerate or hand-patch a canonical example lock during verification.
--->
-<figure class="code-example" id="ch6-repro-manifest">
-  <figcaption>
-    Complete <code>repro/apm.yml</code>: a local dependency and three explicit destinations.
-    Offline fixture. <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-yaml"># Recorded identity, three target projections, and a local dependency.
-name: operations-repro
-version: 1.0.0
-targets: [copilot, claude, cursor]
-dependencies:
-  apm:
-    - path: ./package
-  mcp: []
-includes: auto</code></pre>
-</figure>
-<figure class="code-example" id="ch6-library-manifest">
-  <figcaption>
-    Complete <code>repro/package/apm.yml</code>, accompanying its library instruction.
-    Local identity is a path to these sources, not a Git SHA.
-    <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-yaml"># A safe local source; no network or executable primitives.
-name: operations-library
-version: 1.0.0
-dependencies: {}</code></pre>
-</figure>
-
-<h4>2. Generate, replay, then check</h4>
-<p>
-  Run these consecutively in the source-only scratch copy. The first install creates the recorded
-  state; the next two replay unchanged inputs. The last command asks the separate integrity
-  question. <code>--no-fail-fast -f json</code> requests all diagnostic checks in JSON, not a
-  different integrity policy.
-</p>
-<!--
-  ch6-current-restore: exact argv sequence from OpsRoot/base_probes.py for Repro.
-  Logs: repro-install, repro-restore, repro-frozen, repro-audit-ci (0/0/0/0).
-  Assert six native files, retained authored inputs, absent generated_at, complete
-  lock SHA-256 79fe2a70ae0c8b9987ddd0105d013c6593a6c3fd8135ae94601d4df58fd22772
-  after each command. Audit had no org remote; no enterprise-policy enforcement claim.
-  This unchanged-input result does NOT certify frozen refusal of new local declarations.
--->
-<figure class="code-example" id="ch6-current-restore">
-  <figcaption>
-    Generation, bare replay, frozen replay, and CI audit of <code>repro</code>.
-    Recorded exits: <code>0 / 0 / 0 / 0</code>. Offline.
-    <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-bash">apm install
-apm install
-apm install --frozen
-apm audit --ci --no-fail-fast -f json</code></pre>
-</figure>
-<p>
-  The complete lock's recorded SHA-256 after each command was
-  <code>79fe2a70ae0c8b9987ddd0105d013c6593a6c3fd8135ae94601d4df58fd22772</code>.
-  This is a hash of the <em>entire lockfile</em>, not a dependency field.
-  <code>generated_at</code> was absent. Compare your complete lock and the native files below;
-  do not substitute a timestamp, summary message, or exit code for those observations.
-</p>
-<table>
-  <caption>Six native outputs of the local fixture; the authored inputs remain in place.</caption>
-  <thead>
-    <tr><th scope="col">Target</th><th scope="col">Project-relative files</th></tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td>Copilot</td>
-      <td><code>.github/instructions/library.instructions.md</code><br>
-        <code>.github/instructions/workspace.instructions.md</code></td>
-    </tr>
-    <tr>
-      <td>Claude</td>
-      <td><code>.claude/rules/library.md</code><br><code>.claude/rules/workspace.md</code></td>
-    </tr>
-    <tr>
-      <td>Cursor</td>
-      <td><code>.cursor/rules/library.mdc</code><br><code>.cursor/rules/workspace.mdc</code></td>
-    </tr>
-  </tbody>
-</table>
-<p>
-  This clean instruction fixture exercises content and ownership, not live harness behavior or
-  organization-policy enforcement. For acquisition from an empty cache, use
-  <a href="install-and-restore.html#ch5-current-setup">Chapter 5's pinned public skill</a>:
-  its cold frozen restore preserved the lock while fetching the recorded source.
-  <span class="needs-network">That variant requires public Git access on a cold cache.</span>
-</p>
-
-<h4>3. Reproduce the forgotten Git lock</h4>
-<p>
-  Make a separate copy of the successfully installed fixture. Keep its old lock and all its sources,
-  but replace only the manifest's <code>dependencies</code> block with this one. The extra package
-  is real and pinned; it is deliberately absent from this copy's lock:
-</p>
-<!--
-  ch6-missing-git-manifest: dependencies mapping from the frozen-missing-direct setup
-  in OpsRoot/repro_probes.py; append the exact public #v1.0.0 string, retain other
-  Repro manifest fields and the genuine old lock. This is a partial manifest edit.
-  ch6-missing-git-frozen: frozen-missing-direct (1; complete before/after inventory equal).
-  The failure did not install the public graph. No invented successful reconcile/lock diff.
-  Independent corroboration: VerifyRoot/logs/frozenlocal-missing-git-frozen.json on its own local fixture.
--->
-<figure class="code-example" id="ch6-missing-git-manifest">
-  <figcaption>
-    Edited dependency block only &mdash; retain the rest of <code>repro/apm.yml</code> and its old
-    lock. This negative test stops before fetching the public package.
-    <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-yaml"># Scratch-only edit: new Git declaration, old local-only lock.
-dependencies:
-  apm:
-    - path: ./package
-    - microsoft/apm-sample-package#v1.0.0
-  mcp: []</code></pre>
-</figure>
-<figure class="code-example" id="ch6-missing-git-frozen">
-  <figcaption>
-    Frozen install in the mismatched scratch copy: expected exit <code>1</code>, no project writes
-    or package fetch. <span class="apm-version">apm v0.31.0 &mdash; observed</span>
-  </figcaption>
-  <pre><code class="language-bash">apm install --frozen</code></pre>
-</figure>
-<p>
-  The diagnostic names <code>microsoft/apm-sample-package</code> as declared in
-  <code>apm.yml</code> but missing from <code>apm.lock.yaml</code>. This is Priya's mistake
-  mechanically, not an upstream ref moving. Do not replace the Git addition with a new local path
-  and expect the same refusal: the <a href="#ch6-frozen-boundary">independent local-path result</a>
-  was exit <code>0</code> with a changed lock.
-</p>
-<p>
-  Discard the disposable mismatch copy when the exercise is complete. In a real pull request where
-  the addition is intended, Priya reconciles with ordinary <code>apm install</code>, reviews the
-  genuinely generated lock and deployments, and commits them alongside the manifest.
-  <span class="needs-network">Acquiring that public Git graph can require network access.</span>
-  The rule is regenerate, review, commit &mdash; not hand-author a plausible SHA or accept whatever
-  a CI install happened to write.
-</p>
-
-<h4>Repeat the bounded checks automatically</h4>
-<p>
-  The existing runner rehearses frozen replay, per-target drift, invalid ownership, CRLF hashes,
-  and the retained-lock canary in owned scratch copies. It needs Python 3.10+ and PyYAML 6;
-  use the absolute prepared APM executable. Expected negative audit exits are assertions of
-  detection, not a claim that every package type is covered.
-</p>
-<!--
-  ch6-repro-suite: existing operations/verify.py --suite repro; no fixture or runner edits.
-  Sources: operations-reference.md reusable examples and
-  OpsRoot/fixture-verification/all-final.json, repro suite records.
-  Run from book root; the runner executes APM only in fresh short scratch projects.
-  This suite does not include the separate missing-Git, fresh-lock-only, cold-public,
-  local-declaration, or producer-SBOM cases; verify those against their named inputs.
--->
-<figure class="code-example" id="ch6-repro-suite">
-  <figcaption>
-    Reusable local checks; substitute your prepared executable's absolute path.
-    The runner preserves results and test projects outside the checkout.
-    <span class="apm-version">apm v0.31.0 &mdash; explorer fixture suite</span>
-  </figcaption>
-  <pre><code class="language-powershell">$Apm = '&lt;absolute path to the prepared APM 0.31.0 executable&gt;'
-python .\backend\examples\updates\1.2\operations\verify.py --apm $Apm --suite repro</code></pre>
-</figure>
 
 <!-- SLOT: recap-and-next -->
 <h3>Recap</h3>
 <ul>
-  <li>
-    <strong>The manifest names intent; the lockfile freezes the fact.</strong> <code>apm.lock.yaml</code>
-    records resolved source identities and deployment ownership. Unchanged Git intent replays the
-    locked graph; changed declarations or local sources require reconciliation.
-  </li>
-  <li>
-    <strong>Identity depends on source type.</strong> Git commits, local paths, and registry
-    archive identities are not interchangeable. Package-tree hashes use actual bytes;
-    deployed UTF-8 hashes normalize CRLF.
-  </li>
-  <li>
-    <strong>Frozen checks are limited.</strong> Missing locks and the tested missing Git declaration
-    fail; a newly declared local path can install and rewrite the old lock. Compare the committed
-    contract before/after, and audit supported content separately. Cold CI replay may need network.
-  </li>
-  <li>
-    <strong><code>apm lock</code> leaves harness files alone and retains existing deployment state.</strong>
-    A fresh resolution-only lock has no previous ownership to retain.
-    <code>apm find</code> traces recorded files; neither a lookup nor an SBOM authenticates a publisher.
-  </li>
-  <li>
-    <strong>Never hand-edit the lockfile.</strong> Fix the manifest, regenerate, review the diff like a
-    dependency change, and commit the re-locked file. New locks omit <code>generated_at</code>;
-    the current exercise proves a no-op with complete lock bytes and expected native outputs.
-  </li>
-  <li>
-    Meridian's CI break was a <strong>new Git declaration missing from the committed lock</strong>,
-    not an upstream ref moving. Priya's lasting fix is reconcile-review-commit.
-  </li>
+  <li>Check the format separately from the writer, and a package hash separately from a file hash.</li>
+  <li>A frozen install can fetch and write files. It cannot complete an incomplete lock for you.</li>
+  <li>Find the owner before fixing a change. Preserve edits, regenerate deliberately and verify again.</li>
 </ul>
-
 <h3>Next</h3>
 <p>
-  Reproducibility holds the graph <em>still</em>; the next question is how to move it <em>deliberately</em>.
-  <a href="lifecycle.html">Chapter 7 &mdash; Lifecycle</a> opens the intentional-change door named here:
-  <code>apm outdated</code> to report available versions, <code>apm update</code> to refresh on purpose,
-  and <code>apm audit</code> &mdash; the separate integrity companion to <code>--frozen</code> &mdash; to
-  check the resulting supported content and ownership.
+  Restoring a known revision is one decision. Choosing a newer one is another.
+  <a href="lifecycle.html">Chapter 7 &mdash; Lifecycle</a> takes up that choice.
 </p>

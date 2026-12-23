@@ -10,6 +10,31 @@ below drives the edition shown on the site and in the downloadable PDF, and matc
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the book uses
 a `major.minor` content-edition scheme (see [`content/version.yml`](version.yml)).
 
+## [1.3] - 2026-12-23
+
+### Changed
+- Update all twelve chapters for the 22 stable APM releases after **0.31.0**
+  through **1.0.0**. Chapter 1 starts with a migration checklist for existing
+  projects. New readers can follow the same chapter sequence as before.
+- Cover all four breaking changes: replace the `agents` target alias, change
+  `<VAR>` to `${VAR}` in MCP settings, check the removal of APM-managed
+  Windsurf hooks, and stop combining `--policy` with `--no-policy` on audit.
+- Separate team targets from personal additions, inventory from scripts,
+  and lockfile format support from a successful frozen restore. Show why
+  CI runners and bots should be upgraded before the team rewrites a lock.
+- Follow a package from native plugin or ZIP to a clean consumer. Explain
+  how to pin the CLI in automation and how the published OpenAPM 1.0.0
+  specification differs from the schemas and conformance profile in the CLI.
+
+### Added
+- Rehearsals with real 0.31.0 and 0.40.3 projects, including an MCP setting
+  that passed all 17 audit checks but stopped installation. Two copyable
+  projects include APM 1.0.0 locks for a local rule and a pinned public skill.
+- A fleet rollout exercise that rejects a package from the wrong host and
+  keeps a payment review rule without accepting an unwanted MCP server.
+  The chapter reports distinguish local and public checks from private
+  discovery, corporate mirrors and hosted publishing that were not run.
+
 ## [1.2] - 2026-09-16
 
 ### Changed

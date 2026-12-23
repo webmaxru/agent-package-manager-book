@@ -151,12 +151,13 @@
           <aside class="metadata-card" aria-labelledby="features-heading">
             <h2 id="features-heading">APM features</h2>
             <ul class="tag-list">
-            <li>OpenAPM v0.1</li>
+            <li>OpenAPM 1.0.0</li>
+            <li>CLI compatibility</li>
+            <li>conformance profiles</li>
             <li>SKILL.md</li>
             <li>AGENTS.md</li>
             <li>MCP</li>
             <li>Agent Plugins 1.0</li>
-            <li>supported harnesses</li>
             <li>git-based distribution</li>
             <li>experimental registries</li>
             <li>gh-aw integration</li>
@@ -175,74 +176,41 @@
           <h2 id="objective"><a class="anchor-link" href="#objective" aria-label="Link to Objective section">Objective</a></h2>
           <div class="section-content" data-content-slot="objective">
 <p>
-  After this chapter you can place APM on a <em>grounded map</em> of the still-forming category around
-  it &mdash; using the book's four properties (<span class="property property--portability">Portability</span>,
-  <span class="property property--reproducibility">Reproducibility</span>,
-  <span class="property property--security">Provenance / security</span>, and
-  <span class="property property--governance">Governance</span>) as the map's coordinates rather than
-  marketing claims. You will name the shared <a href="#ch12-standards">standards layer</a> APM builds on
-  (SKILL.md, AGENTS.md, MCP), distinguish Agent Plugins from the broader <strong>OpenAPM</strong>
-  draft, compare APM honestly against <code>gh skill</code>, <code>orthogonalhq/apm</code>,
-  <code>TheLarkInn/aipm</code>, and <code>vercel-labs/skills</code>, and make the
-  <strong>adopt / watch / build-around</strong> call
-  as a decision about <em>scope and governance</em>, not install ergonomics.
-</p>
-<p>
-  <strong>Two evidence baselines.</strong> Book 1.2 updates APM's capabilities from
-  <code>0.23.1</code> to exactly <span class="apm-version">APM 0.31.0</span>.
-  The competitor entries remain the <strong>2026-07-01 historical snapshot</strong>; their versions,
-  feature claims, and counts have not been re-researched for this edition. Treat the map as a map,
-  not a current market verdict.
+  After this chapter you can explain what <a href="#ch12-standards">OpenAPM 1.0.0</a>
+  guarantees, check which version an implementation actually tested, and decide whether
+  Meridian needs a skill installer, a project dependency manager or an internal catalog.
+  You'll use the four properties from <a href="the-context-problem.html">Chapter 1</a>
+  to make that choice for your own team.
 </p>
           </div>
         </section>
         <section class="chapter-section" data-section="concept-theory">
           <h2 id="concept-theory"><a class="anchor-link" href="#concept-theory" aria-label="Link to Concept/Theory section">Concept/Theory</a></h2>
           <div class="section-content" data-content-slot="concept-theory">
-<h3>A young category that has not settled</h3>
+<h3>Which part of the system needs to be compatible?</h3>
 <p>
-  &ldquo;Agent context management&rdquo; is an emerging tool category. APM was introduced on the
-  GitHub Blog in October 2025
-  (<a href="https://github.blog/ai-and-ml/github-copilot/how-to-build-reliable-ai-workflows-with-agentic-primitives-and-context-engineering/" rel="noreferrer">How
-  to build reliable AI workflows with agentic primitives and context engineering</a>) and only reached
-  the <code>microsoft/apm</code> organization in early 2026
-  (<a href="https://github.com/microsoft/apm" rel="noreferrer">microsoft/apm</a>). A category this young
-  has <strong>no settled winner and no frozen interfaces</strong>: standards, registries, and even the
-  <em>scope</em> of a package (skills only, or every primitive type?) are still being negotiated in
-  public.
+  Suppose another team can read Meridian's review skill. Can they restore the exact
+  revision that ran on Friday? Can they tell which policy kept an unapproved server out
+  of the checkout? One successful import answers neither question.
 </p>
 <p>
-  So the responsible closing move for this book is not a prediction of who wins. It is a
-  <strong>grounded map</strong>: what exists, what each tool optimizes, and where the seams are. The
-  four properties you have carried since <a href="the-context-problem.html">Chapter 1</a> are the map's
-  coordinate system. The honest way to compare two agent-context tools is not &ldquo;which
-  <code>install</code> command is shorter,&rdquo; but <em>which of the four properties each one
-  actually delivers, and across how many primitive types</em>. That reframing is this chapter's whole
-  job.
-</p>
-<p>
-  Keep the distinction between a <strong>map</strong> and a <strong>prediction</strong> in view. A
-  market report ranks vendors and forecasts share; a grounded map plots tools against stable axes so
-  you can locate <em>your own</em> need on it. The goal is that you leave able to place a new tool you
-  meet next year &mdash; not to memorize today's leaderboard.
+  You already know this distinction from application packages. Reading a
+  <code>package.json</code> and reproducing another tool's locked install are different
+  achievements. For agent context there's a third test: which instructions, tools and
+  executable entries did the receiving harness actually load?
 </p>
 
 <aside class="callout callout-warn">
   <h3>Misconception: &ldquo;there's a standard package manager for agents now, and APM is it&rdquo;</h3>
   <p>
-    Not yet. The category is contested. A broad draft specification (OpenAPM) and a shared narrow
-    format (SKILL.md) are both in play, and several capable installers exist alongside APM. APM is
-    <em>a</em> broad answer &mdash; not <em>the</em> settled answer. Overclaiming here would cost
-    you exactly the credibility the rest of this chapter depends on.
+    A published specification gives two implementers a contract to compare. It doesn't
+    make every other installer an implementation of that contract.
   </p>
 </aside>
 
 <h3 id="ch12-standards">The standards layer underneath the tools</h3>
 <p>
-  Beneath the competing command-line tools sits a shared <strong>standards layer</strong> that most of
-  them build on. APM's own framing is that it is &ldquo;built on open standards&rdquo;
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/README.md" rel="noreferrer">APM 0.31.0 README</a>) &mdash; it does not
-  compete <em>with</em> these formats, it <strong>consumes and composes</strong> them:
+  Start with the unit you want to move:
 </p>
 <ul>
   <li>
@@ -264,58 +232,51 @@
   <li>
     <strong>Agent Plugins 1.0</strong> &mdash; a plugin-container schema, with a root
     <code>plugin.json</code>, skills, and MCP configuration in APM's
-    <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/cli/pack.md" rel="noreferrer">opt-in implementation</a>.
-    Its <code>1.0</code> version does not mean APM or OpenAPM has reached 1.0, nor that every harness
-    can load the same plugin. See the <a href="#ch12-plugin-boundary">format and native-host boundary</a>
-    below.
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/cli/pack.md" rel="noreferrer">opt-in format</a>.
+    Its version belongs to the container, not to the CLI or the harness.
   </li>
   <li>
-    <strong>OpenAPM v0.1</strong>
-    (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/specs/openapm-v0.1.md" rel="noreferrer">the target-tag OpenAPM
-    spec</a>) &mdash; Microsoft's own <em>broader</em> bid. Where SKILL.md standardizes one primitive,
-    OpenAPM tries to standardize the whole <strong>manifest&nbsp;+&nbsp;lockfile&nbsp;+&nbsp;policy</strong>
-    triad (<code>apm.yml</code>, <code>apm.lock.yaml</code>, <code>apm-policy.yml</code>), dependency
-    resolution, and the primitive type system. It remains an <strong>editor's Working Draft</strong>
-    with no backward-compatibility guarantee before v1.0. It treats the implemented registry HTTP
-    API as <em>informational</em> in v0.1 and reserves a normative wire contract, publisher
-    signing/attestation, and version withdrawal for v0.2. That is a specification boundary,
-    <strong>not a claim that registry implementation is absent</strong>.
+    <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/specs/openapm-v1.0.0.md" rel="noreferrer"><strong>OpenAPM 1.0.0</strong></a>
+    &mdash; the published specification for a package, its manifest, lockfile, resolution,
+    deployment and policy semantics. It supersedes the v0.1 working draft.
   </li>
 </ul>
+<h4 id="ch12-compatibility">Four version numbers to keep apart</h4>
+<div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table>
+  <caption>What Meridian can put in a compatibility review.</caption>
+  <thead><tr><th scope="col">Question</th><th scope="col">Evidence</th></tr></thead>
+  <tbody>
+    <tr><td>Which program ran?</td><td>APM CLI <strong>1.0.0</strong>. Its
+      <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/compatibility-guarantees.md" rel="noreferrer">public interface rules</a>
+      cover documented commands, flags and exits. Experimental features and vendor changes are excluded.</td></tr>
+    <tr><td>Which specification is published?</td><td><strong>OpenAPM 1.0.0</strong>.
+      The dated release and the mutable editor's draft are different documents.</td></tr>
+    <tr><td>Which formats were read?</td><td>Check the manifest and policy
+      <code>$schema</code> where declared, and <code>lockfile_version</code> in the lock.
+      The <a href="the-manifest-apm-yml.html">manifest reader</a> reported
+      <code>1.0.0-rc.1</code> rules, and the
+      <a href="governance-and-policy.html">strict policy example</a> used
+      <code>1.0.0-rc.2</code>. Don't guess a schema URL from the CLI version.
+      Chapter 2's sample uses lock format <strong>4</strong>, not &ldquo;1.0&rdquo;.
+      <code>apm_version</code> records the writer.</td></tr>
+    <tr><td>What has the implementation demonstrated?</td><td>The
+      <a href="https://github.com/microsoft/apm/blob/v1.0.0/CONFORMANCE.md" rel="noreferrer">statement shipped with this CLI</a>
+      still covers the <strong>v0.1 profile</strong>. A planned retarget is not a 1.0 conformance result.</td></tr>
+  </tbody>
+</table></div>
 <p>
-  Hold two distinctions apart, because the rest of the chapter leans on them. First,
-  <strong>standard vs. tool</strong>: a <em>spec</em> (SKILL.md, OpenAPM) defines a format; a
-  <em>tool</em> (APM, <code>gh skill</code>) implements one. Second, <strong>narrow vs. broad</strong>:
-  SKILL.md standardizes a single primitive (the skill), while OpenAPM describes the packaging system
-  across multiple primitive types. That makes SKILL.md and OpenAPM not rivals for one slot but
-  <strong>two live bids at different scopes</strong> &mdash; a broad spec that can <em>consume</em> the
-  narrow one. The open question is <em>convergence</em>: whether the broad spec absorbs or aligns with
-  the shared narrow one over time. That is something to watch, not to bet on.
-</p>
-<p>
-  The standards layer is also <em>why</em> the properties are possible at all. Shared formats are what
-  make <span class="property property--portability">Portability</span> real: a skill written to
-  SKILL.md or an instruction file written to AGENTS.md moves across harnesses because the
-  <em>format</em> is shared, not the tool &mdash; provided the receiving harness supports it.
-  OpenAPM applies shared formats to
-  <span class="property property--reproducibility">Reproducibility</span> (the lockfile) and
-  <span class="property property--governance">Governance</span> (the policy file). A draft contract
-  makes interoperability possible; it does not certify every implementation or runtime.
+  The <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/specs/openapm-v1.0.0.md#91-spec-versioning" rel="noreferrer">specification's major-version guarantee</a>
+  runs forward. A conforming document stays valid under later 1.x specifications, with
+  the same verdicts for specified behavior. A later minor can define previously unspecified
+  behavior or allocate a reserved field. Documents already using reserved names fall outside
+  the guarantee. A patch can correct a schema that contradicts the prose, under a new identifier.
+  None of that promises that an old CLI can read a future file.
 </p>
           </div>
         </section>
         <section class="chapter-section" data-section="in-apm">
           <h2 id="in-apm"><a class="anchor-link" href="#in-apm" aria-label="Link to In APM section">In APM</a></h2>
           <div class="section-content" data-content-slot="in-apm">
-<!--
-  Current-capability evidence, not new executions:
-  producer-reference sections 4, 7, 10; core-reference sections 3, 5.
-  Probe IDs: meridian-portable-rejected, native-bundle-declared-install,
-  native-bundle-audit, portable-default-alias, registry-manifest-gate,
-  registry-publish-gate, registry-publish-dry-run. Native loading and a live
-  registry service were not exercised. Target catalog claims are bounded
-  help/source evidence; no additional Meridian harness is implied.
--->
 <h3 id="ch12-apm-scope">Where APM sits on the map</h3>
 <p>
   APM's distinctive position has two halves, and honesty requires stating both. The first half is its
@@ -326,42 +287,34 @@
   (<a href="governance-and-policy.html">Chapter 9</a>). This is broader scope than moving a skill
   alone, but not a promise that every component has the same deployment, audit, or execution
   semantics on every harness
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/package-types.md" rel="noreferrer">package layouts</a>;
-  <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">target matrix</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/package-types.md" rel="noreferrer">package layouts</a>;
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">target matrix</a>).
 </p>
 <p id="ch12-plugin-boundary">
-  A concrete example is <strong>Agent Plugins 1.0</strong>: the opt-in <code>agent-plugin</code>
-  output carries skills and MCP, not Meridian's complete instruction&nbsp;+&nbsp;prompt&nbsp;+&nbsp;skill
-  package. Packing that package in this format is rejected rather than silently discarding its
-  instructions and prompt. The default bundle
-  remains Claude-compatible; the <code>plugin</code> format alias does not select Agent Plugins.
-  Recognized Agent Plugins stay whole under <code>apm_modules</code> for native
-  <strong>Copilot</strong> registration, rather than being flattened into loose primitives.
-  Loading that registration requires <strong>Copilot CLI 1.0.81 or newer</strong>; APM need not
-  locate or execute Copilot to register it. Other targets are outside this native route
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/consumer/copilot-agent-plugins.md" rel="noreferrer">native consumer contract</a>).
-  Use <a href="becoming-a-producer.html">Chapter 10</a>'s format choices and native replay caveat,
-  not a wholesale migration of Meridian's package.
+  For example, a recognized Agent Plugin with the Agent Plugins schema goes to
+  <code>.agents/plugins/</code> as a unit for Copilot. Look for its declaration in
+  <code>.github/copilot/settings.json</code>, check approval and test the intended host.
+  Finding the plugin on disk doesn't mean it's enabled. A bare root <code>plugin.json</code>
+  from the default Claude-compatible pack does not by itself identify that format
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/consumer/install-plugins.md" rel="noreferrer">plugin selection rules</a>;
+  <a href="becoming-a-producer.html">Chapter 10</a>).
 </p>
 <p>
-  The <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/targets-matrix.md" rel="noreferrer">0.31.0 target catalog</a>
-  includes Grok Build and Kiro agent support; <strong>Hermes is stable but explicit-only</strong>,
-  not auto-detected or included in the default <code>all</code> expansion. Grok Cloud remains
-  experimental. Catalog support is not a runtime compatibility test.
-  Meridian still uses Copilot, Claude Code, and Cursor: portability means the same declared intent
-  in supported native forms, not identical files or runtime behavior.
+  The other direction matters too. Adding a harness to a catalog doesn't make it part
+  of Meridian's team. A fourth tool on Anika's laptop is a personal choice until the
+  team reviews a change to <code>targets:</code>. A harness can support skills without
+  supporting the same hooks: Windsurf is one such case in 1.0.
 </p>
-<h4 id="ch12-registry-boundary">Implemented registries, hosted discovery, and draft standards</h4>
+<h4 id="ch12-registry-boundary">A registry client, a server and a standard</h4>
 <p>
   The second half is the distribution choice. Git remains the default and needs no central APM
-  service, but <strong>APM 0.31.0 ships experimental REST registry consumption and publication</strong>.
-  Its <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/reference/registry-http-api.md" rel="noreferrer">implementable HTTP API v1</a>
+  service, but <strong>APM 1.0.0 ships experimental REST registry consumption and publication</strong>.
+  Its <a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/registry-http-api.md" rel="noreferrer">HTTP API</a>
   describes version listing, archive download, and publication. You need an actual compatible
   backend and the experimental feature enabled
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/guides/registries.md" rel="noreferrer">registries guide</a>).
-  Neither the client nor that API is evidence of a <strong>Microsoft-operated public searchable
-  hub</strong>; the API does not define a search endpoint. Nor does its <code>v1</code> label deliver
-  the normative OpenAPM v0.2 work reserved by the <a href="#ch12-standards">draft</a>.
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/reference/registries.md" rel="noreferrer">registries guide</a>).
+  The client doesn't supply a hosted discovery service. The registry wire protocol is
+  explicitly outside <a href="#ch12-standards">OpenAPM 1.0.0</a>.
 </p>
 
 <h4>Why discovery is not the management core</h4>
@@ -380,7 +333,7 @@
   (<a href="governance-and-policy.html">Chapter 9</a>) &mdash; none of which needs a public index.
   The cryptographic hashes detect changed bytes relative to trusted metadata;
   <strong>they are not publisher signatures</strong> or proof of benign content
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security boundaries</a>).
+  (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/enterprise/security.md" rel="noreferrer">security boundaries</a>).
 </p>
 <p>
   The clean line to draw is <strong>discovery versus management</strong>, not &ldquo;registry absent
@@ -393,30 +346,20 @@
 </p>
 <p id="ch12-roadmap">
   <strong>Read roadmap evidence as planning.</strong> The
-  <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/GOVERNANCE.md" rel="noreferrer">target-tag project governance document</a>
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/GOVERNANCE.md" rel="noreferrer">project governance document</a>
   points to an active, <a href="https://github.com/orgs/microsoft/projects/2304/views/5" rel="noreferrer">issue-backed public roadmap</a>:
-  issues carry scope and evidence, <em>Now / Next / Later</em> horizons express priority, and
-  milestones group plausible release cohorts. Placement is neither implementation approval nor
-  a delivery guarantee. This is contributor planning, not the enterprise
-  <code>apm-policy.yml</code> engine, and it does not turn OpenAPM v0.2's reserved work into a
-  promised release.
+  <em>Now / Next / Later / Exploring</em> indicate priorities, not delivery dates.
+  Before promising a capability, find its release and test the exact path the team will use.
 </p>
 
 <aside class="leader-callout">
   <h3>For engineering leaders</h3>
   <p>
-    The make-vs-adopt decision is a <strong>scope-and-governance</strong> decision, not an install-UX
-    comparison. A narrow skill installer can be exactly right for a single developer who only needs
-    skills and values discovery. A regulated, multi-team organization that has already committed
-    to the four properties needs the manifest&nbsp;+&nbsp;lockfile&nbsp;+&nbsp;<strong>policy</strong>&nbsp;+&nbsp;audit
-    story for the primitives and targets it actually uses. APM supplies that management layer;
-    you still own compatibility checks and protected enforcement. Git-first adoption does not
-    require a public hub. Operating a compatible experimental registry is a separate cost and
-    responsibility, not a service you inherit by installing the CLI. Track usable discovery services
-    and the <strong>OpenAPM v0.2</strong> specification work separately: an issue or roadmap horizon
-    is planning, not a delivery promise. Adopt for the contract you can rely on now; build around a
-    demonstrated operational need, and budget <em>attention</em>, not a blocking dependency, for
-    future standards.
+    Ask for three artifacts before funding a rollout: a clean restore from the proposed lock,
+    a rejected change that proves the intended policy ran, and evidence that the real harness
+    loaded the intended rule. A compatibility claim is useful only when you know which of
+    those questions it answers. Budget separately for operating a registry if Git distribution
+    actually falls short.
   </p>
 </aside>
           </div>
@@ -426,102 +369,76 @@
           <div class="section-content" data-content-slot="when-to-use-pitfalls">
 <h3>The tools, side by side</h3>
 <p>
-  Several tools overlap with APM, and none of them is a strawman. The historical research mapped
-  different choices of primitive scope, discovery, and governance. Read
-  the table below as &ldquo;which properties, over how many primitive types&rdquo; &mdash; not
-  &ldquo;which install command is shortest.&rdquo;
+  A lock for one person's skills and a lock for a repository's mixed dependencies
+  answer different questions. Compare the scope of the record before comparing feature lists.
 </p>
 
 <aside class="callout callout-warn">
-  <h3>Different evidence dates, not a refreshed market survey</h3>
+  <h3>Read the record, not just the filename</h3>
   <p>
-    Only the <strong>Microsoft APM entry</strong> is updated to <strong>0.31.0</strong>.
-    The four competitor entries reproduce the <strong>2026-07-01 historical snapshot</strong>,
-    including their original version and coverage claims; they are not newly verified September
-    data. APM remains pre-1.0, and OpenAPM v0.1 remains a Working Draft. Those version labels say
-    nothing about the maturity of every other tool or format. Consult each linked primary source
-    for a present-day selection.
+    The earlier comparison understated what skill installers can record. For example,
+    Vercel's project lock can hold a Git commit and a hash of installed files. That gives
+    you a useful restore check for skills. It says nothing about which MCP servers your
+    payments team allows.
   </p>
 </aside>
 
 <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table>
   <caption>
-    Agent-context tools by the four-property axes &mdash; manifest, lockfile, registry, primitive
-    coverage, and governance. APM: 0.31.0. Competitors: unchanged historical snapshot,
-    2026-07-01; not re-researched for book 1.2.
+    APM 1.0.0 and four adjacent tools. Source snapshot, 23 December 2026.
+    Other projects' linked revisions describe their behavior; these are not runtime comparisons.
   </caption>
   <thead>
     <tr>
-      <th scope="col">Tool / evidence baseline</th>
-      <th scope="col">Owner &middot; language</th>
-      <th scope="col">Manifest</th>
-      <th scope="col">Lockfile</th>
-      <th scope="col">Registry / discovery</th>
-      <th scope="col">Primitive coverage</th>
-      <th scope="col">Governance / policy</th>
+      <th scope="col">Tool</th>
+      <th scope="col">What it manages</th>
+      <th scope="col">What to inspect</th>
+      <th scope="col">Decision point</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>
-        <strong>Microsoft APM</strong> <em>(this book)</em><br>
-        <a href="https://github.com/microsoft/apm" rel="noreferrer"><code>microsoft/apm</code></a>,
-        <code>apm-cli</code> v0.31.0
+        <a href="https://github.com/microsoft/apm/blob/v1.0.0/README.md" rel="noreferrer"><strong>Microsoft APM</strong></a>
       </td>
-      <td>Microsoft &middot; Python</td>
-      <td><code>apm.yml</code></td>
-      <td><code>apm.lock.yaml</code> (versions + content hashes)</td>
-      <td>Git default; <a href="#ch12-registry-boundary">experimental REST client + implementable API</a>. A Microsoft-operated public searchable hub is not established by the release evidence.</td>
-      <td><a href="#ch12-apm-scope">Mixed primitives</a>: instructions, prompts/commands, skills, agents, MCP, hooks; legacy/native plugin intake with target and format limits</td>
-      <td><code>apm-policy.yml</code>, install-time, tighten-only inheritance; enforcement remains early preview</td>
+      <td>Mixed primitives and MCP across declared targets</td>
+      <td><code>apm.yml</code>, <code>apm.lock.yaml</code> and effective policy</td>
+      <td>Can CI reproduce the team's context and reject a disallowed server?</td>
     </tr>
     <tr>
       <td>
-        <code>gh skill</code> <em>(official GitHub)</em><br>
-        <a href="https://cli.github.com/manual/gh_skill_install" rel="noreferrer">GitHub CLI</a> v2.90.0
+        <a href="https://github.com/cli/cli/blob/18686526c8ca92e83c2bbc20cfe17987b2b98fb5/pkg/cmd/skills/install/install.go" rel="noreferrer"><code>gh skill</code></a>
       </td>
-      <td>GitHub &middot; Go</td>
-      <td>none (provenance in SKILL.md)</td>
-      <td>none</td>
-      <td>GitHub-as-registry</td>
-      <td>Skills only</td>
-      <td>none (relies on GitHub supply chain)</td>
+      <td>Individual skills, including GitHub tag or commit selection</td>
+      <td>GitHub provenance and a <a href="https://github.com/cli/cli/blob/18686526c8ca92e83c2bbc20cfe17987b2b98fb5/internal/skills/lockfile/lockfile.go" rel="noreferrer">user-level skill record</a> with source, folder hash and optional pin</td>
+      <td>Does another developer receive that local record when they clone the project?</td>
     </tr>
     <tr>
       <td>
         <code>orthogonalhq/apm</code> <em>(same CLI name)</em><br>
-        <a href="https://github.com/orthogonalhq/apm" rel="noreferrer">github.com/orthogonalhq/apm</a>
+        <a href="https://github.com/orthogonalhq/apm/blob/7b69715994bdd68cad94e89ed699ed0bb7e932b2/README.md" rel="noreferrer">project guide</a>
       </td>
-      <td>Orthogonal (indep.) &middot; Rust + Next.js</td>
-      <td>none</td>
-      <td><code>apm-lock.json</code></td>
-      <td><strong>Public, searchable</strong> (<a href="https://apm.orthg.nl" rel="noreferrer">apm.orthg.nl</a>)</td>
-      <td>Skills only</td>
-      <td>none</td>
+      <td>Skills from its public registry</td>
+      <td><code>apm-lock.json</code> and the project's <code>.skills/</code> directory</td>
+      <td>Do you need a searchable skill index or a policy for the whole checkout?</td>
     </tr>
     <tr>
       <td>
         <code>TheLarkInn/aipm</code><br>
-        <a href="https://github.com/TheLarkInn/aipm" rel="noreferrer">github.com/TheLarkInn/aipm</a>
+        <a href="https://github.com/TheLarkInn/aipm/blob/a6ea2549ef9adbdc45608432a3fb6fa193d4e459/README.md" rel="noreferrer">project guide</a>
       </td>
-      <td>Sean Larkin (independent) &middot; Rust</td>
-      <td><code>aipm.toml</code></td>
-      <td>content-addressable store (partial)</td>
-      <td>planned</td>
-      <td>skills, agents, MCP servers, hooks (Claude-focused)</td>
-      <td>none stated</td>
+      <td>Plugins including skills, agents, MCP servers and hooks</td>
+      <td><code>aipm.toml</code>, <code>aipm.lock</code>, locked installs and source allowlists</td>
+      <td>Which plugin sources, migration paths and CI rules fit your repositories?</td>
     </tr>
     <tr>
       <td>
         <code>vercel-labs/skills</code> <em>(&ldquo;npx skills&rdquo;)</em><br>
-        <a href="https://github.com/vercel-labs/skills" rel="noreferrer">github.com/vercel-labs/skills</a>
+        <a href="https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/README.md" rel="noreferrer">project guide</a>
       </td>
-      <td>Vercel Labs &middot; TypeScript</td>
-      <td>none</td>
-      <td>none</td>
-      <td>git URLs + <code>skills.sh</code> index</td>
-      <td>Skills only (broad agent support, ~72 per its repo)</td>
-      <td>none</td>
+      <td>Project skills and discovery through <code>skills.sh</code></td>
+      <td><code>skills-lock.json</code> v2: installed-file hash and Git commit for Git entries</td>
+      <td>Can the chosen host fetch that commit, and is a skills-only restore enough?</td>
     </tr>
   </tbody>
 </table></div>
@@ -548,7 +465,7 @@
 <ul>
   <li>
     <strong>A narrow skill installer is plenty</strong> when an <em>individual</em> workflow only needs
-    skills and values discovery or source provenance. The historical entries illustrate those
+    skills and values discovery or source provenance. The examples above illustrate those
     choices: <code>gh skill</code>'s GitHub-native provenance, <code>orthogonalhq/apm</code>'s
     searchable index, and <code>vercel-labs/skills</code>' cross-agent skill focus. A skills-only tool
     cannot express a project's prompts, instructions, agents, and MCP servers as one governed,
@@ -577,7 +494,7 @@
   <p>
     <a href="lessons-from-package-managers.html">Chapter 2</a> warned that several unrelated tools share
     the name &ldquo;apm.&rdquo; This chapter is where that warning grows teeth. <code>orthogonalhq/apm</code>
-    was recorded in the July snapshot as a Rust CLI with the <em>same command name</em> and a
+    documents the <em>same command name</em> and a
     <strong>public registry</strong> (<a href="https://apm.orthg.nl" rel="noreferrer">apm.orthg.nl</a>).
     A registry capability alone cannot identify the right tool: Microsoft APM also has an
     experimental registry client. A teammate who searches
@@ -585,15 +502,12 @@
     install a different tool with a different manifest, scope, and trust model. The fix is the same
     three-part tell from Chapter 2: this book's APM is <code>apm-cli</code> from
     <a href="https://github.com/microsoft/apm" rel="noreferrer"><code>microsoft/apm</code></a> with the
-    <code>apm.yml</code> / <code>apm.lock.yaml</code> / <code>apm-policy.yml</code> triad. Worth noting
-    without defensiveness: the historical research also noted <code>aipm</code>'s point-by-point critique of
-    Microsoft APM (<a href="https://github.com/TheLarkInn/aipm" rel="noreferrer">TheLarkInn/aipm</a>)
-    &mdash; a dated design perspective, not a fresh comparison of the two current releases.
+    <code>apm.yml</code> / <code>apm.lock.yaml</code> / <code>apm-policy.yml</code> triad.
   </p>
 </aside>
 
 <p>
-  The same historical map includes adjacent projects rather than head-to-head managers:
+  Other projects solve different parts of the problem:
   <a href="https://github.com/anthropics/skills" rel="noreferrer"><code>anthropics/skills</code></a>
   as a SKILL.md reference implementation and content library; and the
   <a href="https://github.com/modelcontextprotocol/registry" rel="noreferrer">MCP Registry</a> and
@@ -601,17 +515,6 @@
   registries. Keep those roles distinct.
 </p>
 
-<!--
-  ch12-gh-aw: contract sources are the v0.31.0 shared import and integration guide;
-  source commit 8fd10ac5eafee7ca77d41cc34ba139d812fdacd5.
-  Retained explorer evidence: producer-probes/gh-aw-contract.json (static binding checks,
-  canonical vendored SHA-256 6ebe127ee1ae527249b81239a8fa52f3a3ead298042b2d43122d6a68faf0f3ae);
-  logs/action-instruction-{install,pack,unpack}.{json,txt};
-  logs/action-cli-{pack,unpack}-apm.{json,txt}.
-  Inputs: backend/examples/updates/1.2/producer/{action-pinned,pinned-bundle,ci/gh-aw-review.md}.
-  Action source independently inspected at v1.10.0 / d723bb64ed70c135bbaf87d126b721dd2dae0439.
-  These are recorded local CLI observations, not a new run or an Action/gh-aw PASS.
--->
 <h3 id="ch12-gh-aw">A different relationship: tools that <em>consume</em> APM</h3>
 <p>
   Not every neighbour on the map is a rival. One useful relationship is a <em>consumer</em>:
@@ -621,20 +524,19 @@
   or something else to <em>manage</em> context?&rdquo; <code>gh-aw</code> answers the question that comes
   <em>after</em> that one: once context is managed, <strong>who runs it?</strong> Its execution
   layer is independent of APM. The shared integration uses <code>microsoft/apm-action</code> to
-  install imported packages, pack a bundle, and restore it before the agent starts
-  (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/integrations/gh-aw.md" rel="noreferrer">0.31.0 integration guide</a>).
+  install imported packages, pack a bundle, and restore it before the agent starts.
 </p>
 <p>
   <code>shared/apm.md</code> is a <strong>local, vendored import</strong>, resolved at
   <code>.github/workflows/shared/apm.md</code>, not a remote <code>uses</code> reference.
   For this baseline, use the
-  <a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/.github/workflows/shared/apm.md" rel="noreferrer">canonical file at the frozen APM tag</a>,
+  <a href="https://github.com/microsoft/apm/blob/v1.0.0/.github/workflows/shared/apm.md" rel="noreferrer">shared file at the 1.0.0 tag</a>,
   then recompile with a separately reviewed gh-aw compiler. Re-vendoring and recompilation are
   separate from upgrading the CLI. A Copilot workflow must pair <code>engine: copilot</code> with
   <code>target: copilot</code> under the import's <code>with:</code>; the shared file rejects
   <code>all</code>. It still defaults to <strong>APM 0.28.0</strong> and selects
-  <code>microsoft/apm-action</code> <strong>v1.10.0</strong>. To select this book's baseline,
-  explicitly set <code>apm-version: '0.31.0'</code>, which reaches <strong>both pack and restore</strong>.
+  <code>microsoft/apm-action</code> <strong>v1.12.0</strong>. To select this book's baseline,
+  explicitly set <code>apm-version: '1.0.0'</code>, which reaches <strong>both pack and restore</strong>.
   Those pins define the intended combination; they do not prove compatibility.
 </p>
 <p>
@@ -646,11 +548,7 @@
   carried over either: establish the policy authority available to the isolated job.
   For imports without GitHub App credentials, the optional <code>token-source: github-token</code>
   selects read-only access to private content in the <em>current repository</em>, not other private
-  repositories. For a workflow that intentionally consumes the host manifest, the
-  <a href="https://github.com/microsoft/apm/blob/8fd10ac5eafee7ca77d41cc34ba139d812fdacd5/docs/src/content/docs/integrations/gh-aw.md" rel="noreferrer">frozen upstream
-  integration guide</a> describes an <code>apm-action</code> pre-step alternative. That is
-  source-only guidance requiring separate integration validation, not a verified recipe here
-  or an assumption about this isolated import.
+  repositories. Review the authentication scope separately from the package list.
 </p>
 <p>
   Through the four properties, APM is still the <em>context layer</em>:
@@ -667,25 +565,17 @@
 <aside class="callout callout-warn" id="ch12-gh-aw-compatibility">
   <h3>Compatibility has a scope</h3>
   <p>
-    The recorded local <strong>APM 0.31.0</strong> probes exercised the Action's legacy
-    <code>apm</code> bundle format and restore path. One nonempty
-    <code>design-standards.instructions.md</code> from
-    <code>microsoft/apm-sample-package</code>, pinned at
-    <code>fb2851683be0e0e7711421d518bd8dba23b0b1f6</code>, packed and restored byte-for-byte.
-    That did not create a consumer manifest or lockfile. In contrast, the tested
-    <code>style-checker</code> skill deployed under <code>.agents/skills/</code> was
-    <strong>omitted by legacy Copilot packing</strong>: pack and restore exited 0, but the archive
-    and restored context contained no skill. That omission is a real compatibility limitation,
-    not a network skip
-    (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/src/apm_cli/bundle/lockfile_enrichment.py" rel="noreferrer">target-filtering source</a>).
-    The positive instruction control does not establish full-package or all-skills compatibility.
-    <a href="enterprise-at-fleet-scale.html">Chapter 11</a> carries the bounded integration guidance.
+    In the 0.31.0 rehearsal an instruction survived the legacy Copilot bundle path but
+    a skill was missing even though both steps exited zero.
+    <a href="enterprise-at-fleet-scale.html#ch11-ghaw-compatibility">Chapter 11's separate
+    local 1.0.0 round trips</a> recovered both the instruction and the skill, including
+    its license. That tests the files, not the agent. Keep both in the acceptance test:
+    inspect the archive, compare the restored files and check that the intended agent
+    can actually use them.
   </p>
   <p>
-    <strong>SKIPPED-needs-network:</strong> gh-aw compilation, GitHub Actions artifact jobs,
-    authentication, and actual agent loading were not exercised; no separately frozen gh-aw
-    compiler/runner and authorized runtime integration were supplied. The local CLI results and
-    static shared-file checks are not an end-to-end workflow run.
+    <strong>SKIPPED-needs-network:</strong> this chapter inspects the shared file. It does
+    not claim a hosted Actions run with authorized credentials, artifact transfer or agent loading.
   </p>
 </aside>
           </div>
@@ -712,9 +602,9 @@
       the contract the team already relies on across Copilot, Claude Code, and Cursor.
     </li>
     <li>
-      <strong>Watch, don't block on.</strong> The ecosystem around the shipped experimental registry
-      client/API, separately from <strong>OpenAPM v0.2's normative work</strong>; and how SKILL.md,
-      Agent Plugins, and OpenAPM compose without losing capabilities. Track
+      <strong>Watch, don't block on.</strong> Check the conformance profile again when
+      evaluating a new CLI. Keep the experimental registry out of the critical path until
+      someone owns its operation and verifies restores. Track
       <a href="#ch12-roadmap">issues and release evidence</a>, not an assumed public-hub date.
     </li>
     <li>
@@ -732,10 +622,9 @@
     </li>
   </ul>
   <p>
-    The note ends not with a victory lap but with the questions the team will carry into next quarter:
-    <em>which discovery service can we actually operate and trust? If the formats evolve in different
-    directions, what compatibility evidence will we require for our internal packages?</em>
-    Those are open on purpose &mdash; the same honest posture the whole book has kept.
+    Anika adds a condition: &ldquo;Give the next hire a fresh clone, not my laptop.
+    If they can trace the checkout rule to the reviewed commit, and CI catches a changed
+    copy, we can roll it out. If they need my personal setup, we missed a dependency.&rdquo;
   </p>
 </aside>
           </div>
@@ -783,7 +672,7 @@
   young category, where APM is a mixed-context, policy-carrying, Git-first option with experimental
   REST registry support &mdash; the make-vs-adopt call reframed as scope and governance, not install
   UX. The Chapter 2 name collision still matters; so does distinguishing shipped implementation,
-  draft standards, hosted services, and planned work.
+  published standards, hosted services, and planned work.
 </p>
 
 <h3>Open questions</h3>
@@ -798,7 +687,7 @@
     implementable API exist. A usable hosted discovery service, a normative wire standard,
     publisher attestations, and version withdrawal are separate questions &mdash; not all answered
     by that implementation
-    (<a href="https://raw.githubusercontent.com/microsoft/apm/v0.31.0/docs/src/content/docs/specs/openapm-v0.1.md" rel="noreferrer">OpenAPM's status and reserved scope</a>).
+    (<a href="https://github.com/microsoft/apm/blob/v1.0.0/docs/src/content/docs/specs/openapm-v1.0.0.md" rel="noreferrer">OpenAPM's reserved scope</a>).
   </li>
   <li>
     <strong>Do the standards converge or fragment?</strong> Whether the broad OpenAPM bid aligns with
@@ -807,10 +696,9 @@
     runtime compatibility.
   </li>
   <li>
-    <strong>Does the category consolidate?</strong> Whether one broad standard emerges or the space
-    splinters across narrower installers remains an open question. The competitor map here is still
-    the <strong>2026-07-01 historical snapshot</strong>; updating APM to 0.31.0 does not supply new
-    evidence about the rest of the market.
+    <strong>What would make you switch?</strong> Pick a real package, a denied server
+    and a changed file. Could another tool restore the first, refuse the second and explain
+    the third? Keep those three cases as your comparison set.
   </li>
 </ul>
 <p>
@@ -835,7 +723,7 @@
 
       <footer class="site-footer chapter-footer">
         <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="https://isainative.substack.com/p/free-agentic-workflows-book" rel="noreferrer">Get the free PDF</a></p>
-        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.2 · Updated September 16, 2026</a></p>
+        <p class="footer-edition"><a href="https://github.com/webmaxru/agent-package-manager-book/releases" rel="noreferrer">Edition v1.3 · Updated December 23, 2026</a></p>
       </footer>
     </div>
   </div>
