@@ -76,8 +76,13 @@ jobs:
         working-directory: book
         run: python site/generate.py
         env:
-          # Public write-only client key; an unset variable disables telemetry.
+          # Public write-only client key; an unset variable disables Application Insights.
           APPINSIGHTS_CONNECTION_STRING: ${{ vars.APPINSIGHTS_CONNECTION_STRING }}
+      - name: Add Cloudflare Web Analytics to published HTML
+        if: vars.CLOUDFLARE_WEB_ANALYTICS_TOKEN != ''
+        env:
+          CLOUDFLARE_WEB_ANALYTICS_TOKEN: ${{ vars.CLOUDFLARE_WEB_ANALYTICS_TOKEN }}
+        run: python trusted/scripts/cloudflare_analytics.py book/site
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

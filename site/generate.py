@@ -61,7 +61,7 @@ THEME_HEAD_SCRIPT = (
 )
 
 # ── Analytics (cookieless Application Insights RUM) ──────────────────────────
-# One-line kill switch: set to False to disable ALL telemetry site-wide on the
+# One-line kill switch: set to False to disable Application Insights on the
 # next build/deploy (no beacon, no events). The client is also a safe no-op when
 # no connection string is injected. The connection string itself is a public,
 # write-only client key provided at BUILD time (never committed as source):
