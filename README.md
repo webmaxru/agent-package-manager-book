@@ -216,6 +216,14 @@ python .\site\generate_pdf.py
 
 The generated `site/apm-book.pdf` is gitignored and is used only as the source for a release asset.
 
+### Cloudflare Web Analytics
+
+Set the repository Actions variable `CLOUDFLARE_WEB_ANALYTICS_TOKEN` to the public site token
+for `apm.salnikov.no` (not a Cloudflare API token). The Pages workflow adds one module script
+per HTML page, including the standalone `orchestration.html`, before uploading the site.
+Local builds, previews and PDFs omit it. Remove the variable and redeploy to disable Cloudflare
+independently of Application Insights. Leave automatic beacon injection off to avoid double counting.
+
 ### Free-tier Application Insights
 
 The published site uses the cookieless Application Insights beacon in `analytics/entry.js`.

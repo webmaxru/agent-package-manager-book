@@ -155,6 +155,37 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertLess(preflight, build)
         self.assertNotIn("APM_PDF_REQUIRED", str(steps))
 
+    def test_cloudflare_instruments_only_staged_pages_once(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from cloudflare_analytics import instrument
+
+        steps = self.workflow("deploy-pages.yml")["jobs"]["build"]["steps"]
+        inject = next(i for i, step in enumerate(steps)
+                      if step.get("run") == "python trusted/scripts/cloudflare_analytics.py book/site")
+        build = next(i for i, step in enumerate(steps) if step.get("run") == "python site/generate.py")
+        upload = next(i for i, step in enumerate(steps) if "upload-pages-artifact" in step.get("uses", ""))
+        self.assertLess(build, inject)
+        self.assertLess(inject, upload)
+        with tempfile.TemporaryDirectory() as folder:
+            site = Path(folder)
+            (site / "chapters").mkdir()
+            pages = [site / name for name in ("index.html", "orchestration.html", "chapters/a.html")]
+            source = '<body><script defer src="assets/analytics.js"></script></body>'
+            for page in pages:
+                page.write_text(source, encoding="utf-8")
+            token = "ab" * 16
+            with self.assertRaisesRegex(ValueError, "site token"):
+                instrument(site, "invalid")
+            instrument(site, token)
+            for page in pages:
+                html = page.read_text(encoding="utf-8")
+                self.assertEqual(html.count("data-cf-beacon="), 1)
+                self.assertIn("type='module' src='https://static.cloudflareinsights.com/beacon.min.js'", html)
+                self.assertIn(f"""data-cf-beacon='{{"token": "{token}"}}'""", html)
+                self.assertIn("assets/analytics.js", html)
+            with self.assertRaisesRegex(ValueError, "already present"):
+                instrument(site, token)
+
     def test_all_workflows_parse_and_workflow_run_names_exist(self):
         workflows = [self.workflow(path.name) for path in (ROOT / ".github" / "workflows").glob("*.yml")]
         names = {workflow["name"] for workflow in workflows}
