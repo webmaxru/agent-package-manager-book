@@ -35,7 +35,8 @@ BOOK_INTRO = (
 # Deployment + SEO identity. The site is published to a custom domain at the
 # root, so canonical / Open Graph / JSON-LD URLs are absolute against SITE_URL
 # (crawlers and social scrapers require absolute URLs).
-SITE_URL = "https://apm.isainative.dev"
+SITE_HOST = "apm.salnikov.no"
+SITE_URL = f"https://{SITE_HOST}"
 BOOK_AUTHOR = "Maxim Salnikov"
 AUTHOR_URL = "https://www.linkedin.com/in/webmaxru/"
 REPO_URL = "https://github.com/webmaxru/agent-package-manager-book"
