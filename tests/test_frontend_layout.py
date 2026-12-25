@@ -70,6 +70,15 @@ class FrontendLayoutTests(unittest.TestCase):
         self.assertEqual(book["version"], generate.CONTENT_VERSION)
         self.assertEqual(book["dateModified"], generate.CONTENT_DATE)
 
+    def test_web_and_print_use_the_production_domain(self):
+        chapters = generate.load_chapters()
+        origin = "https://apm.salnikov.no/"
+        self.assertIn(f'<link rel="canonical" href="{origin}">', generate.render_index(chapters))
+        self.assertIn(f"<loc>{origin}orchestration.html</loc>", generate.render_sitemap(chapters))
+        orchestration = (ROOT / "site" / "orchestration.html").read_text(encoding="utf-8")
+        self.assertIn(f'<link rel="canonical" href="{origin}orchestration.html">', orchestration)
+        self.assertIn("apm.salnikov.no", generate_pdf._footer_template())
+
     def test_public_download_links_are_gated_through_substack(self):
         chapters = generate.load_chapters()
         linked_pages = [

@@ -56,7 +56,7 @@
 
   <!-- URL -->
   <rect x="80" y="528" width="64" height="3" rx="1.5" fill="url(#indigoBar)"/>
-  <text x="80" y="574" font-family="'IBM Plex Mono', Consolas, monospace" font-size="23" font-weight="600" fill="#4A43E0">apm.isainative.dev</text>
+  <text x="80" y="574" font-family="'IBM Plex Mono', Consolas, monospace" font-size="23" font-weight="600" fill="#4A43E0">apm.salnikov.no</text>
 
   <!-- ==================================== Right column: apm.yml manifest -->
   <!-- Card body (dark "ink" surface, as on the site even in light theme) -->

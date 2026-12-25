@@ -70,4 +70,4 @@ Which is the whole idea coming full circle: the package manager for agent contex
 
 ---
 
-*Adapted from ["The Missing Package Manager"](https://apm.isainative.dev/), an interactive book on Agent Package Manager built by an agent team using the methodology it teaches. Learn more: [APM on GitHub](https://github.com/microsoft/apm) · [APM docs](https://microsoft.github.io/apm/) · [read the book](https://apm.isainative.dev/).*
+*Adapted from ["The Missing Package Manager"](https://apm.salnikov.no/), an interactive book on Agent Package Manager built by an agent team using the methodology it teaches. Learn more: [APM on GitHub](https://github.com/microsoft/apm) · [APM docs](https://microsoft.github.io/apm/) · [read the book](https://apm.salnikov.no/).*

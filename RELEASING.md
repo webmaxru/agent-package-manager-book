@@ -5,8 +5,10 @@ A release is a Git tag `vX.Y` on the merge commit of an **owner-approved, conten
 ```text
 /update-book ─► /release-content ─► content PR ─► Book release preflight (green)
         ─► owner approval of the exact head ─► Release approved book: squash merge
-        ─► Release book: tag, draft + PDF, publish ─► released tag → GitHub Pages: apm.isainative.dev
+        ─► Release book: tag, draft + PDF, publish ─► released tag → GitHub Pages: apm.salnikov.no
 ```
+
+GitHub Pages settings control the custom domain. Keep `SITE_HOST` in `site/generate.py` in sync for canonical links and future PDFs. Cloudflare redirects `apm.isainative.dev` to `https://apm.salnikov.no` with a permanent 301, preserving paths and queries for older links.
 
 The sections below explain each step. [Scenarios](#scenarios-what-to-do-when) walks through the situations you will actually meet, with commands. The tooling behind this page is documented in the [README](README.md#versioning--releases) ([update from an APM release](README.md#update-from-an-apm-release), [prepare, approve, then publish](README.md#prepare-approve-then-publish)) and in [`scripts/README.md`](scripts/README.md) ([state, evidence and release boundary](scripts/README.md#state-evidence-and-release-boundary), [edition evidence](scripts/README.md#edition-evidence)).
 
@@ -43,7 +45,7 @@ These may differ between books and are documented in each repository: the format
 | Version file, scheme and tag | `content/version.yml`: quoted major.minor `X.Y`, date and independently pinned `apm_version` (`X.Y.Z`). Structural rewrites are major; other reader-visible updates are minor. Tags are stable-only `vX.Y`; no patch or prerelease editions. |
 | Content allowlist | Trusted `scripts/book_release.py::allowed_path`: `content/version.yml`, `content/CHANGELOG.md`, `content/toc.yml`, `content/chapters/**`, `content/research/**`, `backend/examples/**`, generated `site/index.html`, `site/chapters/**/*.html`, `site/llms.txt`, `site/llms-full.txt`, `site/sitemap.xml`, `site/robots.txt`, `site/site.webmanifest`. Renames check both paths. The same policy defines the deploy content comparison; workflows carry no separate path list. |
 | Evidence rules | `content/research/updates/<edition>/commit-binding.json` binds affected chapter/TOC/example inputs and reports to Git blob IDs, names every affected chapter and example result (or an explicit no-example reason). Integration and chapter reviews require ACCEPT; verification requires PASS or justified `SKIPPED-needs-network`, all at the pinned APM baseline. Trusted validators check structure and binding, not prose quality. |
-| Deploy target/domain | GitHub Pages, `deploy-pages.yml`, `github-pages` environment, `https://apm.isainative.dev`. Pushes rebuild current main only if allowed content equals the latest published edition; release/manual deployments use a published tag or its full SHA. A new publication auto-deploys only when it is the highest published stable edition, and **Release book** waits for that exact Pages run (job `deploy`, steps `Deploy to GitHub Pages` and `Smoke test the released edition`, up to 45 minutes). Smoke checks verify the edition and discovery files. Existing `v1.2` remains deployable; historical `v1.0`/`v1.1` lack today's metadata/toolchain and are preserved, not rebuilt by this workflow. |
+| Deploy target/domain | GitHub Pages, `deploy-pages.yml`, `github-pages` environment, `https://apm.salnikov.no`. Pushes rebuild current main only if allowed content equals the latest published edition; release/manual deployments use a published tag or its full SHA. A new publication auto-deploys only when it is the highest published stable edition, and **Release book** waits for that exact Pages run (job `deploy`, steps `Deploy to GitHub Pages` and `Smoke test the released edition`, up to 45 minutes). Smoke checks verify the edition and discovery files. Existing `v1.2` remains deployable; historical `v1.0`/`v1.1` lack today's metadata/toolchain and are preserved, not rebuilt by this workflow. |
 | Catch-up PR rules | Start at current main; choose an edition higher than main, make a real chapter/TOC change, and provide fresh bound evidence. Fold stranded untagged CHANGELOG entries into the new entry, leaving the latest fetched lower edition tag immediately below it (normally the latest published edition). Both PR preflight and release-candidate validation enforce the fold before merge. A partial tagged edition remains an immutable predecessor; retain its entry and choose a higher version. |
 | Upstream-update scouting | No scheduled scout. `python scripts/check_upstream.py` or `/update-book` with `Mode: check` reads stable `microsoft/apm` releases against `content/version.yml`; an update freezes one explicit APM target and requires the chapter quality gates. The root skill lockfile is not the upstream baseline. |
 
@@ -351,7 +353,7 @@ What it does is in [the table above](#recovery-and-corrections). A tag without a
 
 ### 12. Only the website deploy failed
 
-The release is published and complete, but **Release book** failed in its `deploy` job or [apm.isainative.dev](https://apm.isainative.dev/) still shows the old edition. The job names the exact Pages run it dispatched and why it was not accepted:
+The release is published and complete, but **Release book** failed in its `deploy` job or [apm.salnikov.no](https://apm.salnikov.no/) still shows the old edition. The job names the exact Pages run it dispatched and why it was not accepted:
 
 | Message | Meaning and next step |
 | --- | --- |

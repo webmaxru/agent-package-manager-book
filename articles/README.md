@@ -21,6 +21,6 @@ via APM and closes on the [Agent Package Manager skill](https://github.com/webma
 trim the quick-start commentary to land it back under 800 if an issue needs it. Both ground
 every claim in the book and the official [APM docs](https://microsoft.github.io/apm/), and link
 out to [APM on GitHub](https://github.com/microsoft/apm) and the
-[live book](https://apm.isainative.dev/). The shared spine — *agent context is where application
+[live book](https://apm.salnikov.no/). The shared spine — *agent context is where application
 code was before npm, pip, and Cargo* — is deliberate; the two pieces diverge on which of APM's
 promises they emphasize.
