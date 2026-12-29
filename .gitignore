@@ -29,3 +29,7 @@ apm-book-v*.pdf
 
 # APM dependencies
 apm_modules/
+
+# Decoded free-download binaries (built by site/generate.py from downloads/*.b64)
+site/downloads/*.pdf
+site/downloads/*.epub

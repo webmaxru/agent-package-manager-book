@@ -1,7 +1,10 @@
 """Generate the static Agent Package Manager book site from content/toc.yml."""
 from __future__ import annotations
 
+import base64
+import binascii
 import datetime
+import hashlib
 import html
 import json
 import os
@@ -41,7 +44,21 @@ BOOK_AUTHOR = "Maxim Salnikov"
 AUTHOR_URL = "https://www.linkedin.com/in/webmaxru/"
 REPO_URL = "https://github.com/webmaxru/agent-package-manager-book"
 APM_DOCS_URL = "https://microsoft.github.io/apm/"
-BOOK_DOWNLOAD_URL = "https://isainative.substack.com/p/free-agentic-workflows-book"
+# Free edition 1.3 downloads, published directly on this site (no gate).
+# The binaries ship in the repo as base64 text under downloads/ (the GitHub
+# connector push path is UTF-8 text only); write_downloads() decodes them
+# into site/downloads/ at build time and verifies each SHA-256, so a
+# corrupted payload fails the build instead of deploying a broken book.
+DOWNLOAD_PDF_FILENAME = "The-Missing-Package-Manager-Maxim-Salnikov-edition-1.3.pdf"
+DOWNLOAD_EPUB_FILENAME = "The-Missing-Package-Manager-Maxim-Salnikov-edition-1.3.epub"
+DOWNLOAD_PDF_PATH = f"downloads/{DOWNLOAD_PDF_FILENAME}"
+DOWNLOAD_EPUB_PATH = f"downloads/{DOWNLOAD_EPUB_FILENAME}"
+DOWNLOADS_SRC_DIR = ROOT / "downloads"
+DOWNLOADS_DIR = SITE / "downloads"
+DOWNLOAD_SHA256 = {
+    DOWNLOAD_PDF_FILENAME: "311c7e65c58408013becce1e0ed1384cd35e4400671f06c4c99f11956d631ef1",
+    DOWNLOAD_EPUB_FILENAME: "903f24152fddec5de00d894ec544feb88584c1c6ce8d08ebf65e6d82f45c7407",
+}
 # ISBNs for edition 1.3 (Future Skills by Maxim Salnikov, prefix 978-82-94368).
 ISBN_PDF = "978-82-94368-05-1"
 ISBN_EPUB = "978-82-94368-04-4"
@@ -488,7 +505,8 @@ def render_index(chapters: list[dict[str, Any]]) -> str:
           <p class="hero-sub">{esc(BOOK_INTRO)}</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="{esc(start_href)}">Start reading</a>
-            <a class="btn btn-secondary" href="{BOOK_DOWNLOAD_URL}" rel="noreferrer">Get the free PDF</a>
+            <a class="btn btn-secondary" href="{DOWNLOAD_PDF_PATH}" download>Download free PDF (edition 1.3)</a>
+            <a class="btn btn-secondary" href="{DOWNLOAD_EPUB_PATH}" download>Download free EPUB</a>
             <a class="btn btn-secondary" href="https://github.com/microsoft/apm" rel="noreferrer">View microsoft/apm</a>
           </div>
           <p class="hero-edition"><a href="{RELEASES_URL}" rel="noreferrer">{esc(edition_label())}</a></p>
@@ -537,7 +555,7 @@ def render_index(chapters: list[dict[str, Any]]) -> str:
 {TRILOGY_BAND}
   <footer class="site-footer">
     <div class="container">
-      <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="{BOOK_DOWNLOAD_URL}" rel="noreferrer">Get the free PDF</a></p>
+      <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="{DOWNLOAD_PDF_PATH}" download>Download free PDF (edition 1.3)</a> &middot; <a href="{DOWNLOAD_EPUB_PATH}" download>Download free EPUB</a></p>
       <p class="footer-edition"><a href="{RELEASES_URL}" rel="noreferrer">{esc(edition_label())}</a></p>
       <p class="footer-edition">{ISBN_LINE}</p>
     </div>
@@ -671,7 +689,7 @@ def render_chapter(chapters: list[dict[str, Any]], index: int) -> str:
 
 {TRILOGY_BAND}
       <footer class="site-footer chapter-footer">
-        <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="{BOOK_DOWNLOAD_URL}" rel="noreferrer">Get the free PDF</a></p>
+        <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="../{DOWNLOAD_PDF_PATH}" download>Download free PDF (edition 1.3)</a> &middot; <a href="../{DOWNLOAD_EPUB_PATH}" download>Download free EPUB</a></p>
         <p class="footer-edition"><a href="{RELEASES_URL}" rel="noreferrer">{esc(edition_label())}</a></p>
         <p class="footer-edition">{ISBN_LINE}</p>
       </footer>
@@ -723,8 +741,8 @@ def index_jsonld(chapters: list[dict[str, Any]]) -> str:
             "bookFormat": "https://schema.org/EBook",
             "isbn": [ISBN_PDF, ISBN_EPUB],
             "workExample": [
-                {"@type": "Book", "name": f"{BOOK_TITLE} (PDF)", "bookFormat": "https://schema.org/EBook", "isbn": ISBN_PDF},
-                {"@type": "Book", "name": f"{BOOK_TITLE} (EPUB)", "bookFormat": "https://schema.org/EBook", "isbn": ISBN_EPUB},
+                {"@type": "Book", "name": f"{BOOK_TITLE} (PDF)", "bookFormat": "https://schema.org/EBook", "isbn": ISBN_PDF, "url": abs_url(DOWNLOAD_PDF_PATH)},
+                {"@type": "Book", "name": f"{BOOK_TITLE} (EPUB)", "bookFormat": "https://schema.org/EBook", "isbn": ISBN_EPUB, "url": abs_url(DOWNLOAD_EPUB_PATH)},
             ],
             "genre": "Technology",
             "bookEdition": f"v{CONTENT_VERSION}",
@@ -881,7 +899,8 @@ def render_llms(chapters: list[dict[str, Any]]) -> str:
         "## About",
         "",
         f"- [Home]({abs_url()}): overview, reading paths, and the full table of contents.",
-        f"- [Get the free PDF]({BOOK_DOWNLOAD_URL}): request the book PDF from the author.",
+        f"- [Download free PDF (edition 1.3)]({abs_url(DOWNLOAD_PDF_PATH)}): the complete book as a free PDF (ISBN {ISBN_PDF}).",
+        f"- [Download free EPUB]({abs_url(DOWNLOAD_EPUB_PATH)}): the complete book as a free EPUB (ISBN {ISBN_EPUB}).",
         f"- [How the fleet built this]({abs_url('orchestration.html')}): the agent-orchestration pipeline that produced the book.",
         "",
         "## Reference",
@@ -894,6 +913,32 @@ def render_llms(chapters: list[dict[str, Any]]) -> str:
         "",
     ]
     return "\n".join(lines)
+
+
+def write_downloads() -> list[str]:
+    """Decode the committed base64 book files into site/downloads/.
+
+    Each payload is SHA-256 verified against DOWNLOAD_SHA256; a missing or
+    corrupted source raises instead of deploying a broken download.
+    """
+    DOWNLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    for filename, expected in DOWNLOAD_SHA256.items():
+        src = DOWNLOADS_SRC_DIR / f"{filename}.b64"
+        try:
+            payload = base64.b64decode(
+                "".join(src.read_text(encoding="ascii").split()), validate=True
+            )
+        except (OSError, UnicodeError, binascii.Error) as error:
+            raise RuntimeError(f"Cannot decode download source {src}: {error}") from error
+        digest = hashlib.sha256(payload).hexdigest()
+        if digest != expected:
+            raise RuntimeError(
+                f"Download {filename} SHA-256 mismatch: {digest} != {expected}"
+            )
+        (DOWNLOADS_DIR / filename).write_bytes(payload)
+        written.append(filename)
+    return written
 
 
 def copy_og_image() -> None:
@@ -986,10 +1031,12 @@ def main() -> None:
         output = CHAPTERS_DIR / f"{chapters[index]['slug']}.html"
         output.write_text(render_chapter(chapters, index), encoding="utf-8")
     write_seo_files(chapters)
+    downloads = write_downloads()
     write_analytics_config()
     removed = prune_stale_chapters(chapters)
     print(f"Generated {1 + len(chapters)} HTML files in {SITE}")
     print("Wrote robots.txt, sitemap.xml, site.webmanifest, llms.txt; copied assets/og-cover.png")
+    print("Wrote downloads/: " + ", ".join(downloads))
     connection_present = "present" if read_connection_string() else "absent (no-op)"
     print(f"Wrote assets/analytics-config.js (enabled={bool(ANALYTICS_ENABLED)}, connection string {connection_present})")
     if removed_pdf:
