@@ -42,6 +42,10 @@ AUTHOR_URL = "https://www.linkedin.com/in/webmaxru/"
 REPO_URL = "https://github.com/webmaxru/agent-package-manager-book"
 APM_DOCS_URL = "https://microsoft.github.io/apm/"
 BOOK_DOWNLOAD_URL = "https://isainative.substack.com/p/free-agentic-workflows-book"
+# ISBNs for edition 1.3 (Future Skills by Maxim Salnikov, prefix 978-82-94368).
+ISBN_PDF = "978-82-94368-05-1"
+ISBN_EPUB = "978-82-94368-04-4"
+ISBN_LINE = f"ISBN {ISBN_PDF} (PDF) \u00b7 {ISBN_EPUB} (EPUB)"
 LOCALE = "en_US"
 OG_IMAGE_PATH = "assets/og-cover.png"
 OG_IMAGE_ALT = "The Missing Package Manager \u2014 Managing AI Agent Context with APM"
@@ -535,6 +539,7 @@ def render_index(chapters: list[dict[str, Any]]) -> str:
     <div class="container">
       <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="{BOOK_DOWNLOAD_URL}" rel="noreferrer">Get the free PDF</a></p>
       <p class="footer-edition"><a href="{RELEASES_URL}" rel="noreferrer">{esc(edition_label())}</a></p>
+      <p class="footer-edition">{ISBN_LINE}</p>
     </div>
   </footer>
 </body>
@@ -668,6 +673,7 @@ def render_chapter(chapters: list[dict[str, Any]], index: int) -> str:
       <footer class="site-footer chapter-footer">
         <p>By <a href="https://www.linkedin.com/in/webmaxru/" rel="noreferrer">Maxim Salnikov</a> &middot; <a href="https://github.com/webmaxru/agent-package-manager-book" rel="noreferrer">Source on GitHub</a> &middot; <a href="{BOOK_DOWNLOAD_URL}" rel="noreferrer">Get the free PDF</a></p>
         <p class="footer-edition"><a href="{RELEASES_URL}" rel="noreferrer">{esc(edition_label())}</a></p>
+        <p class="footer-edition">{ISBN_LINE}</p>
       </footer>
     </div>
   </div>
@@ -715,6 +721,11 @@ def index_jsonld(chapters: list[dict[str, Any]]) -> str:
             "description": BOOK_INTRO,
             "inLanguage": "en",
             "bookFormat": "https://schema.org/EBook",
+            "isbn": [ISBN_PDF, ISBN_EPUB],
+            "workExample": [
+                {"@type": "Book", "name": f"{BOOK_TITLE} (PDF)", "bookFormat": "https://schema.org/EBook", "isbn": ISBN_PDF},
+                {"@type": "Book", "name": f"{BOOK_TITLE} (EPUB)", "bookFormat": "https://schema.org/EBook", "isbn": ISBN_EPUB},
+            ],
             "genre": "Technology",
             "bookEdition": f"v{CONTENT_VERSION}",
             "version": CONTENT_VERSION,
@@ -851,6 +862,7 @@ def render_llms(chapters: list[dict[str, Any]]) -> str:
         f"Edition v{CONTENT_VERSION}"
         + (f" \u00b7 updated {human_date(CONTENT_DATE)}" if CONTENT_DATE else "")
         + f" \u00b7 changelog: {CHANGELOG_URL}",
+        f"{ISBN_LINE}.",
         "",
         "An interactive, multi-page HTML book. Chapters build in order, concept before "
         "command. Every APM feature is introduced as the implementation of one of four "
