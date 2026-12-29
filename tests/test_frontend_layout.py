@@ -83,20 +83,45 @@ class FrontendLayoutTests(unittest.TestCase):
         self.assertIn(f'<link rel="canonical" href="{origin}orchestration.html">', orchestration)
         self.assertIn("apm.salnikov.no", generate_pdf._footer_template())
 
-    def test_public_download_links_are_gated_through_substack(self):
+    def test_free_downloads_are_direct_and_verified(self):
+        import hashlib
+
         chapters = generate.load_chapters()
-        linked_pages = [
-            generate.render_index(chapters),
-            generate.render_chapter(chapters, 0),
-            generate.render_llms(chapters),
-        ]
-        for page in linked_pages:
-            with self.subTest(page=page[:40]):
-                self.assertIn(generate.BOOK_DOWNLOAD_URL, page)
-                self.assertNotIn("apm-book.pdf", page)
+        index = generate.render_index(chapters)
+        # Visible homepage hero links, exact labels and targets.
+        self.assertIn(
+            f'href="{generate.DOWNLOAD_PDF_PATH}" download>Download free PDF (edition 1.3)</a>',
+            index,
+        )
+        self.assertIn(
+            f'href="{generate.DOWNLOAD_EPUB_PATH}" download>Download free EPUB</a>',
+            index,
+        )
+        # Chapter footer links resolve relative to chapters/.
+        chapter = generate.render_chapter(chapters, 0)
+        self.assertIn(f'href="../{generate.DOWNLOAD_PDF_PATH}"', chapter)
+        self.assertIn(f'href="../{generate.DOWNLOAD_EPUB_PATH}"', chapter)
+        # llms.txt advertises the absolute download URLs; sitemap does not.
+        llms = generate.render_llms(chapters)
+        self.assertIn(f"https://apm.salnikov.no/{generate.DOWNLOAD_PDF_PATH}", llms)
+        self.assertIn(f"https://apm.salnikov.no/{generate.DOWNLOAD_EPUB_PATH}", llms)
         sitemap = generate.render_sitemap(chapters)
-        self.assertNotIn(generate.BOOK_DOWNLOAD_URL, sitemap)
-        self.assertNotIn("apm-book.pdf", sitemap)
+        self.assertNotIn("downloads/", sitemap)
+        for page in (index, chapter, llms):
+            self.assertNotIn("apm-book.pdf", page)
+        # Committed base64 payloads decode to the pinned edition 1.3 files.
+        written = generate.write_downloads()
+        self.assertEqual(
+            written,
+            [generate.DOWNLOAD_PDF_FILENAME, generate.DOWNLOAD_EPUB_FILENAME],
+        )
+        for filename, expected in generate.DOWNLOAD_SHA256.items():
+            payload = (generate.DOWNLOADS_DIR / filename).read_bytes()
+            self.assertEqual(hashlib.sha256(payload).hexdigest(), expected)
+        pdf = (generate.DOWNLOADS_DIR / generate.DOWNLOAD_PDF_FILENAME).read_bytes()
+        epub = (generate.DOWNLOADS_DIR / generate.DOWNLOAD_EPUB_FILENAME).read_bytes()
+        self.assertTrue(pdf.startswith(b"%PDF-"))
+        self.assertTrue(epub.startswith(bytes([0x50, 0x4B, 0x03, 0x04])))
 
 
 if __name__ == "__main__":
