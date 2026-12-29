@@ -69,6 +69,10 @@ class FrontendLayoutTests(unittest.TestCase):
         self.assertEqual(len(book["hasPart"]), len(chapters))
         self.assertEqual(book["version"], generate.CONTENT_VERSION)
         self.assertEqual(book["dateModified"], generate.CONTENT_DATE)
+        self.assertEqual(book["isbn"], ["978-82-94368-05-1", "978-82-94368-04-4"])
+        self.assertEqual([w["isbn"] for w in book["workExample"]], book["isbn"])
+        self.assertIn(generate.ISBN_LINE, generate.render_index(chapters))
+        self.assertIn(generate.ISBN_LINE, generate.render_chapter(chapters, 0))
 
     def test_web_and_print_use_the_production_domain(self):
         chapters = generate.load_chapters()
